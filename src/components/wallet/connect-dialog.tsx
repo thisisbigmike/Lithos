@@ -182,7 +182,9 @@ function SignInStep({ account, auto = false, onSignedIn, onError }: { account: U
     setBusy(true);
     try {
       // A fresh one-time nonce per attempt, fetched right before signing.
-      const { nonce } = (await (await fetch("/api/auth/nonce")).json()) as { nonce: string };
+      const nonceRes = await fetch("/api/auth/nonce");
+      const { nonce, error } = (await nonceRes.json().catch(() => ({}))) as { nonce?: string; error?: string };
+      if (!nonceRes.ok || !nonce) throw new Error(error ?? "Sign-in is unavailable right now. Try again in a minute.");
       const message = buildSignInMessage({ address: account.address, uri: window.location.origin, nonce, issuedAt: new Date().toISOString() });
       const { signature } = await signMessage({ message: new TextEncoder().encode(message) });
       const res = await fetch("/api/auth/verify", {
@@ -190,7 +192,7 @@ function SignInStep({ account, auto = false, onSignedIn, onError }: { account: U
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ address: account.address, message, signature: getBase64Decoder().decode(signature) }),
       });
-      const body = (await res.json()) as { address?: string; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { address?: string; error?: string };
       if (!res.ok || !body.address) throw new Error(body.error ?? "We couldn’t verify the signature.");
       onSignedIn(body.address);
     } catch (e) {
