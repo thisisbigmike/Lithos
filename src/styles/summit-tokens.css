@@ -1,0 +1,91 @@
+/* Summit design system tokens (from the Claude Design handoff). Palette, light and dark semantic tokens. */
+:root, [data-theme="light"] {
+  --volcanic-slag: #3d3d3d; /* Core dark. Text in the light theme (9.2:1 on alabaster ice), primary buttons in light, raised cards in dark. Text on it: alpine-ice (9.2:1) or lichen-green (7.4:1). */
+  --lichen-green: #ccff00; /* Signature accent, electric lime. Primary buttons in the dark theme, highlights, button text on slag. Text on it is volcanic-slag (7.4:1). Never on alpine-ice or white (1.2–1.5:1). */
+  --summit-stone: #8a8c8f; /* Mid neutral. Large blocks, secondary fills, decoration. Text on it is basalt (5.4:1). White on it is only 3.4:1 and slag 3.2:1: neither for text. Not for text itself on any ground. */
+  --alpine-ice: #ebecee; /* Light neutral. Page ground in the light theme, text in the dark theme. */
+  --basalt: #161616; /* Added: the near-black that reads on summit-stone (5.4:1). Use only as text on stone. */
+  --lichen-deep: #4d5a0a; /* Added: a dark lichen for links on light grounds (6.4:1 on alpine-ice, 7.5:1 on white). */
+  /* Light theme: pure white ground, pure black ink, no greyed-out tones. */
+  --surface: #ffffff; /* Page background. */
+  --surface-raised: #f6f6f6; /* Cards and panels on surface. */
+  --surface-inverse: #000000; /* Blocks that flip against the ground. Text on it is ink-inverse. */
+  --ink: #000000; /* Primary text and icons (21:1 on white). */
+  --ink-muted: #3b3e45; /* Secondary text, captions, mono labels (10:1 on white). */
+  --ink-inverse: #ffffff; /* Text on surface-inverse. */
+  --border: #d2d2d2; /* Hairlines and card outlines. Decorative only, not a control boundary. */
+  --brand: #000000; /* Primary button and hero fill: black in light (lime would vanish on white), lime in dark. Text on it is on-brand. */
+  --on-brand: var(--lichen-green); /* Neon lime on black (17:1). */
+  --accent: var(--lichen-green); /* Accent fill in both themes. Text on it is on-accent. */
+  --on-accent: #000000; /* Black on lime (17:1). */
+  --secondary: #ffffff; /* Secondary buttons: white with a black edge in light, white on black in dark. */
+  --on-secondary: #000000;
+  --secondary-edge: #000000; /* Outline of secondary buttons; none in dark, where white already stands out. */
+  --link: #2a7a00; /* Links on white (5.6:1), lime on black. Underline them. */
+  --focus: #000000; /* 2px focus ring, offset 2px, on any interactive element. */
+}
+/* The nav over the landing hero takes the dark tokens until it floats free of the hero. */
+[data-theme="dark"],
+body:has([data-hero]) .ck-nav:not([data-float]) {
+  /* Pure black ground with crisp, saturated colors: no greyed-out tones. */
+  --surface: #000000;
+  --surface-raised: #0f0f0f;
+  --surface-inverse: #ffffff;
+  --ink: #ffffff;
+  --ink-muted: #c2c5ca;
+  --ink-inverse: #000000;
+  --border: #2e2e2e;
+  --brand: var(--lichen-green);
+  --on-brand: #000000;
+  --accent: var(--lichen-green);
+  --on-accent: #000000;
+  --secondary: #ffffff;
+  --on-secondary: #000000;
+  --secondary-edge: transparent;
+  --link: var(--lichen-green);
+  --focus: var(--lichen-green);
+}
+
+/* Summit type, spacing and radius. --font-sans and --font-mono are set by next/font in globals.css. */
+:root {
+  /* Fluid sizes: each scales with the viewport between a phone minimum (about 375px
+     wide) and the design size (reached around 1024px). Line heights are ratios so
+     they scale with the size. */
+  --fs-display: clamp(30px, 6.4vw + 6px, 64px);
+  --fs-heading-1: clamp(26px, 3.2vw + 14px, 40px);
+  --fs-heading-2: clamp(21px, 1.4vw + 16px, 26px);
+  --fs-title: clamp(16px, 0.6vw + 14px, 18px);
+  --fs-body: clamp(15px, 0.3vw + 14px, 16px);
+  --fs-label: clamp(12px, 0.25vw + 11px, 13px);
+  --fs-caption: clamp(10.5px, 0.2vw + 9.5px, 11px);
+  --text-display: 800 var(--fs-display)/1.02 var(--font-sans); /* Hero headlines, one per page. Archivo ExtraBold, expanded (font-stretch 112%). */
+  --text-heading-1: 800 var(--fs-heading-1)/1.1 var(--font-sans); /* Page titles. Expanded (font-stretch 112%). */
+  --text-heading-2: 700 var(--fs-heading-2)/1.23 var(--font-sans); /* Section titles, block titles such as a palette card's name. */
+  --text-title: 600 var(--fs-title)/1.44 var(--font-sans); /* Card titles, dialog titles. */
+  --text-body: 400 var(--fs-body)/1.62 var(--font-sans); /* Running text. Archivo at normal width. */
+  --text-label: 500 var(--fs-label)/1.54 var(--font-mono); /* Values, hex codes, stats, buttons. IBM Plex Mono. */
+  --text-caption: 500 var(--fs-caption)/1.45 var(--font-mono); /* Uppercase eyebrows and meta (elevation, coordinates, dates). Use ink-muted. */
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gaps; pattern stroke weight. */
+  --space-2: 8px; /* Tight stacks, chip padding. */
+  --space-4: 16px; /* Gap between blocks in a grid; button horizontal padding. */
+  --space-6: 24px; /* Inner padding of cards and colour blocks. */
+  --space-8: 32px; /* Section padding on small screens. */
+  --space-12: 48px; /* Section spacing on large screens. */
+  --radius-sm: 6px; /* Inputs, buttons, chips: slightly squarer, a technical feel. */
+  --radius-md: 16px; /* Cards and colour blocks. */
+  --radius-lg: 24px; /* Modals, large hero panels. */
+  --radius-pill: 999px; /* Round icon buttons and status dots. */
+}
+
+/* Type classes, layered so Tailwind utilities can override them. */
+@layer components {
+.display { font-family: var(--font-sans); font-size: var(--fs-display); line-height: 1.02; font-weight: 800; letter-spacing: -0.02em; font-stretch: 112%; }
+.heading-1 { font-family: var(--font-sans); font-size: var(--fs-heading-1); line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; font-stretch: 112%; }
+.heading-2 { font-family: var(--font-sans); font-size: var(--fs-heading-2); line-height: 1.23; font-weight: 700; letter-spacing: 0; }
+.title { font-family: var(--font-sans); font-size: var(--fs-title); line-height: 1.44; font-weight: 600; letter-spacing: 0; }
+.body { font-family: var(--font-sans); font-size: var(--fs-body); line-height: 1.62; font-weight: 400; letter-spacing: 0; }
+.label { font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.54; font-weight: 500; letter-spacing: 0.02em; }
+.caption { font-family: var(--font-mono); font-size: var(--fs-caption); line-height: 1.45; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+}

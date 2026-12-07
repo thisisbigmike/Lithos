@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@import "../styles/summit-tokens.css";
+@import "../styles/summit-components.css";
+@import "../styles/ctokit.css";
+
+/* Light and dark follow one data-theme attribute on <html>. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* next/font sets --font-archivo and --font-plex-mono on <html>. */
+:root {
+  --font-sans: var(--font-archivo), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+}
+
+@theme inline {
+  --font-sans: var(--font-archivo), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-inverse: var(--surface-inverse);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-line: var(--border);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-link: var(--link);
+
+  --color-ev-strong: var(--ev-strong);
+  --color-ev-supports: var(--ev-supports);
+  --color-ev-against: var(--ev-against);
+  --color-ev-check: var(--ev-check);
+  --color-ev-on: var(--ev-on);
+  --color-ev-strong-soft: var(--ev-strong-soft);
+  --color-ev-supports-soft: var(--ev-supports-soft);
+  --color-ev-against-soft: var(--ev-against-soft);
+  --color-ev-check-soft: var(--ev-check-soft);
+}
+
+@layer base {
+  html {
+    background: var(--surface);
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+  a {
+    color: inherit;
+  }
+}
