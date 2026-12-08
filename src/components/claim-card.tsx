@@ -5,6 +5,7 @@ import type { Claim } from "@/lib/kits/claims";
 import { linkUrl, type OfficialLinks } from "@/lib/kits/model";
 import { LEVEL_ORDER } from "@/lib/levels";
 import { AddressChip } from "./address-chip";
+import { ExplorerLink } from "./explorer-link";
 import { Icon, type IconName } from "./icon";
 import { LevelChip } from "./level";
 import { SupportMeter } from "./support-meter";
@@ -41,10 +42,10 @@ export function ClaimCard({ claim, compact = false }: { claim: Claim; compact?: 
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {kit.anchorSignature && (
           <li>
-            <a href={txExplorerUrl(kit.anchorSignature)} target="_blank" rel="noopener noreferrer" className="ck-level ck-level-strong max-w-full no-underline">
+            <ExplorerLink href={txExplorerUrl(kit.anchorSignature)} className="ck-level ck-level-strong max-w-full no-underline">
               <Icon name="shield-check" size={16} />
               Recorded on Solana
-            </a>
+            </ExplorerLink>
           </li>
         )}
         <li>

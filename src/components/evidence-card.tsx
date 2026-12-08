@@ -1,4 +1,5 @@
 import type { Signal } from "@/lib/evidence";
+import { ExplorerLink } from "./explorer-link";
 import { LevelChip } from "./level";
 
 // One piece of evidence: its level, what it means, and where to check it.
@@ -14,7 +15,9 @@ export function EvidenceCard({ signal, linked = true }: { signal: Signal; linked
       <p className="ck-source">
         <span>{signal.source}</span>
         {link &&
-          (linked || !external ? (
+          (linked && external ? (
+            <ExplorerLink href={link.href} label={link.label} />
+          ) : !external ? (
             <a href={link.href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>
               {link.label}
             </a>

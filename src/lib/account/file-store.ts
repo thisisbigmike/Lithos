@@ -1,7 +1,7 @@
 import "server-only";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { EMPTY_SETTINGS, newAccountId, type Account, type AccountSettings, type BuyRecord, type Follow, type Identity, type WatchItem } from "./model";
+import { EMPTY_SETTINGS, newAccountId, readSettings, type Account, type AccountSettings, type BuyRecord, type Follow, type Identity, type WatchItem } from "./model";
 import type { AccountStore } from "./store";
 
 type Data = {
@@ -49,7 +49,7 @@ export class FileAccountStore implements AccountStore {
   forIdentity(identity: Identity) {
     return this.change((d) => {
       const found = d.accounts.find((a) => a.identities.some((i) => i.kind === identity.kind && i.value === identity.value));
-      if (found) return found;
+      if (found) return { ...found, settings: readSettings(found.settings) };
       const account: Account = { id: newAccountId(), identities: [identity], settings: { ...EMPTY_SETTINGS }, createdAt: new Date().toISOString() };
       d.accounts.push(account);
       return account;

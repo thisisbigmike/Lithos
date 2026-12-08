@@ -2,9 +2,11 @@
 
 import { isAddress } from "@solana/kit";
 import { useState } from "react";
-import type { Account, Follow } from "@/lib/account/model";
+import type { Account, AccountSettings, Follow } from "@/lib/account/model";
+import { EXPLORERS, solscanUrl, type Explorer } from "@/lib/explorer";
 import { formatDate, shortAddress } from "@/lib/format";
-import { AMOUNT_PRESETS, checkBuyAmount } from "@/lib/swap";
+import { AMOUNT_PRESETS, checkBuyAmount, checkSlippage, PRIORITY, SLIPPAGE_PRESETS_BPS, type Priority } from "@/lib/swap";
+import { ExplorerLink, setExplorerPreference } from "./explorer-link";
 import { Icon } from "./icon";
 import { useToast } from "./toast";
 
@@ -73,10 +75,10 @@ export function FollowSection({ follows, onChange }: { follows: Follow[]; onChan
         <ul className="m-0 list-none p-0">
           {follows.map((f) => (
             <li key={f.wallet} className={ROW}>
-              <a href={`https://solscan.io/account/${f.wallet}`} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-col no-underline">
+              <ExplorerLink href={solscanUrl("account", f.wallet)} className="flex min-w-0 flex-col no-underline">
                 <span className="title truncate">{f.label ?? shortAddress(f.wallet)}</span>
                 <span className="label truncate text-muted">{shortAddress(f.wallet)} · since {formatDate(f.addedAt)}</span>
-              </a>
+              </ExplorerLink>
               <button type="button" className="su-btn su-btn-ghost su-btn-sm" onClick={() => remove(f.wallet)} aria-label={`Unfollow ${f.label ?? f.wallet}`}>
                 <Icon name="x" size={16} />
               </button>
@@ -88,48 +90,137 @@ export function FollowSection({ follows, onChange }: { follows: Follow[]; onChan
   );
 }
 
+const LAMPORTS = 1_000_000_000;
+
 export function SettingsSection({ account, onChange }: { account: Account; onChange: (a: Account) => void }) {
   const toast = useToast();
-  const current = account.settings.defaultBuySol;
-  const [custom, setCustom] = useState(current !== null && !AMOUNT_PRESETS.includes(current as (typeof AMOUNT_PRESETS)[number]) ? String(current) : "");
+  // Shown from the save response at once; the parent's refetch can take a while.
+  const [settings, setSettings] = useState(account.settings);
+  const { defaultBuySol, slippageBps, priority, explorer } = settings;
+  const [custom, setCustom] = useState(defaultBuySol !== null && !AMOUNT_PRESETS.includes(defaultBuySol as (typeof AMOUNT_PRESETS)[number]) ? String(defaultBuySol) : "");
+  const [customSlippage, setCustomSlippage] = useState(
+    slippageBps !== null && !SLIPPAGE_PRESETS_BPS.includes(slippageBps as (typeof SLIPPAGE_PRESETS_BPS)[number]) ? String(slippageBps / 100) : "",
+  );
 
-  async function save(sol: number | null) {
-    if (sol !== null && checkBuyAmount(sol)) return toast({ title: "Can’t save that amount", message: checkBuyAmount(sol)! });
-    const { account: next } = await getJson<{ account: Account }>("/api/account", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ settings: { defaultBuySol: sol } }),
-    });
-    onChange(next);
-    toast({ title: "Saved", message: sol === null ? "The buy panel will start on your last amount." : `The buy panel will start on ${sol} SOL.` });
+  // Saves one setting; the server keeps the rest as they are.
+  async function save(change: Partial<AccountSettings>, message: string) {
+    try {
+      const { account: next } = await getJson<{ account: Account }>("/api/account", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ settings: change }),
+      });
+      if (change.explorer) setExplorerPreference(change.explorer);
+      setSettings(next.settings);
+      onChange(next);
+      toast({ title: "Saved", message });
+    } catch (e) {
+      toast({ title: "Couldn’t save", message: e instanceof Error ? e.message : "Try again in a moment." });
+    }
   }
+
+  function saveAmount(sol: number | null) {
+    if (sol !== null && checkBuyAmount(sol)) return toast({ title: "Can’t save that amount", message: checkBuyAmount(sol)! });
+    if (sol === null || AMOUNT_PRESETS.includes(sol as (typeof AMOUNT_PRESETS)[number])) setCustom("");
+    void save({ defaultBuySol: sol }, sol === null ? "The buy panel will start on your last amount." : `The buy panel will start on ${sol} SOL.`);
+  }
+
+  function saveSlippage(bps: number | null) {
+    if (bps !== null && checkSlippage(bps)) return toast({ title: "Can’t save that slippage", message: checkSlippage(bps)! });
+    if (bps === null || SLIPPAGE_PRESETS_BPS.includes(bps as (typeof SLIPPAGE_PRESETS_BPS)[number])) setCustomSlippage("");
+    void save({ slippageBps: bps }, bps === null ? "Jupiter will pick slippage for each token." : `Buys will allow up to ${bps / 100}% slippage.`);
+  }
+
+  const choice = (selected: boolean) => `su-btn su-btn-sm ${selected ? "su-btn-primary" : "su-btn-secondary"}`;
 
   return (
     <Section id="acc-settings" title="Settings">
-      <p className="label m-0 text-muted">Default buy amount</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-pressed={current === null} className={`su-btn su-btn-sm ${current === null ? "su-btn-primary" : "su-btn-secondary"}`} onClick={() => save(null)}>
-          Last used
-        </button>
-        {AMOUNT_PRESETS.map((n) => (
-          <button key={n} type="button" aria-pressed={current === n} className={`su-btn su-btn-sm ${current === n ? "su-btn-primary" : "su-btn-secondary"}`} onClick={() => save(n)}>
-            {n} SOL
-          </button>
-        ))}
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save(Number(custom.replace(",", ".")));
-          }}
-        >
-          <input className="su-input h-8 w-[90px] font-mono" inputMode="decimal" placeholder="Other" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Other default amount in SOL" />
-          <button type="submit" className="su-btn su-btn-ghost su-btn-sm" disabled={!custom}>
-            Save
-          </button>
-        </form>
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <p className="label m-0 text-muted">Default buy amount</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-pressed={defaultBuySol === null} className={choice(defaultBuySol === null)} onClick={() => saveAmount(null)}>
+              Last used
+            </button>
+            {AMOUNT_PRESETS.map((n) => (
+              <button key={n} type="button" aria-pressed={defaultBuySol === n} className={choice(defaultBuySol === n)} onClick={() => saveAmount(n)}>
+                {n} SOL
+              </button>
+            ))}
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveAmount(Number(custom.replace(",", ".")));
+              }}
+            >
+              <input className="su-input h-8 w-[90px] font-mono" inputMode="decimal" placeholder="Other" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Other default amount in SOL" />
+              <button type="submit" className="su-btn su-btn-ghost su-btn-sm" disabled={!custom}>
+                Save
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <p className="label m-0 text-muted">Slippage</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-pressed={slippageBps === null} className={choice(slippageBps === null)} onClick={() => saveSlippage(null)}>
+              Auto
+            </button>
+            {SLIPPAGE_PRESETS_BPS.map((bps) => (
+              <button key={bps} type="button" aria-pressed={slippageBps === bps} className={choice(slippageBps === bps)} onClick={() => saveSlippage(bps)}>
+                {bps / 100}%
+              </button>
+            ))}
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveSlippage(Math.round(Number(customSlippage.replace(",", ".")) * 100));
+              }}
+            >
+              <input className="su-input h-8 w-[90px] font-mono" inputMode="decimal" placeholder="Other %" value={customSlippage} onChange={(e) => setCustomSlippage(e.target.value)} aria-label="Other slippage in percent" />
+              <button type="submit" className="su-btn su-btn-ghost su-btn-sm" disabled={!customSlippage}>
+                Save
+              </button>
+            </form>
+          </div>
+          <p className="ck-help m-0">How far the price may move before a buy is cancelled. Auto lets Jupiter set it for each token.</p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <p className="label m-0 text-muted">Priority fee</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {(Object.keys(PRIORITY) as Priority[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={priority === p}
+                className={choice(priority === p)}
+                onClick={() => void save({ priority: p }, `Buys will use the ${PRIORITY[p].label} priority fee.`)}
+              >
+                {PRIORITY[p].label}
+              </button>
+            ))}
+          </div>
+          <p className="ck-help m-0">
+            A higher fee helps a buy land when Solana is busy. {PRIORITY[priority].label} pays at most {PRIORITY[priority].maxLamports / LAMPORTS} SOL per buy.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <p className="label m-0 text-muted">Block explorer</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {(Object.keys(EXPLORERS) as Explorer[]).map((x) => (
+              <button key={x} type="button" aria-pressed={explorer === x} className={choice(explorer === x)} onClick={() => void save({ explorer: x }, `Address and transaction links will open on ${EXPLORERS[x]}.`)}>
+                {EXPLORERS[x]}
+              </button>
+            ))}
+          </div>
+          <p className="ck-help m-0">Where address and transaction links open. Downloaded PDFs keep Solscan links.</p>
+        </div>
       </div>
-      <p className="ck-help m-0">More sign-in options (Google and email) are coming. They’ll join this same account.</p>
     </Section>
   );
 }

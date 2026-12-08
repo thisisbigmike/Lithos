@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
 import { accounts, buys, follows, identities, watchlist } from "@/db/schema";
-import { EMPTY_SETTINGS, newAccountId, type Account, type AccountSettings, type BuyRecord, type Follow, type Identity, type WatchItem } from "./model";
+import { EMPTY_SETTINGS, newAccountId, readSettings, type Account, type AccountSettings, type BuyRecord, type Follow, type Identity, type WatchItem } from "./model";
 import type { AccountStore } from "./store";
 
 export class PgAccountStore implements AccountStore {
@@ -16,7 +16,7 @@ export class PgAccountStore implements AccountStore {
     const [row] = await this.db.select().from(accounts).where(eq(accounts.id, id)).limit(1);
     if (!row) throw new Error("Account not found");
     const ids = await this.db.select().from(identities).where(eq(identities.accountId, id));
-    return { id: row.id, settings: row.settings ?? EMPTY_SETTINGS, createdAt: row.createdAt.toISOString(), identities: ids.map((i) => ({ kind: i.kind, value: i.value })) };
+    return { id: row.id, settings: readSettings(row.settings), createdAt: row.createdAt.toISOString(), identities: ids.map((i) => ({ kind: i.kind, value: i.value })) };
   }
 
   async forIdentity(identity: Identity) {

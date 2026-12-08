@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FileAccountStore } from "./file-store";
-import { cleanLabel, newAccountId } from "./model";
+import { cleanLabel, EMPTY_SETTINGS, newAccountId } from "./model";
 
 const WALLET = "6RtPM2qRt9XbN4mZc8VfL3sJa6dGe1uYo5iPkWy7a9Wd";
 const OTHER = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
@@ -27,12 +27,12 @@ describe("account store", () => {
     expect(again.id).toBe(first.id);
     expect(other.id).not.toBe(first.id);
     expect(first.identities).toEqual([{ kind: "wallet", value: WALLET }]);
-    expect(first.settings).toEqual({ defaultBuySol: null });
+    expect(first.settings).toEqual(EMPTY_SETTINGS);
   });
 
   it("saves settings", async () => {
     const a = await store.forIdentity({ kind: "wallet", value: WALLET });
-    expect((await store.updateSettings(a.id, { defaultBuySol: 0.5 })).settings.defaultBuySol).toBe(0.5);
+    expect((await store.updateSettings(a.id, { ...EMPTY_SETTINGS, defaultBuySol: 0.5 })).settings.defaultBuySol).toBe(0.5);
     expect((await store.forIdentity({ kind: "wallet", value: WALLET })).settings.defaultBuySol).toBe(0.5);
   });
 

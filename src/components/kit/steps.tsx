@@ -8,6 +8,7 @@ import { formatDateTime, shortAddress } from "@/lib/format";
 import { CONTEXT_MAX, DESCRIPTION_MAX, linkUrl, type Kit, type LinkErrors, type OfficialLinks } from "@/lib/kits/model";
 import { LEVEL_ORDER } from "@/lib/levels";
 import { AddressChip } from "../address-chip";
+import { ExplorerLink } from "../explorer-link";
 import { Icon } from "../icon";
 import { LevelChip } from "../level";
 import { VerdictBadge, VERDICT_META } from "../verdict";
@@ -380,9 +381,7 @@ function RecordFacts({ kit }: { kit: Kit }) {
     <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
       <dt className="caption text-muted">Transaction</dt>
       <dd className="m-0">
-        <a href={txExplorerUrl(kit.anchorSignature!)} target="_blank" rel="noopener noreferrer" className="label text-link underline underline-offset-[3px]">
-          {shortAddress(kit.anchorSignature!)} · View on Solscan
-        </a>
+        <ExplorerLink href={txExplorerUrl(kit.anchorSignature!)} label={`${shortAddress(kit.anchorSignature!)} · View on Solscan`} className="label text-link underline underline-offset-[3px]" />
       </dd>
       <dt className="caption text-muted">Fingerprint</dt>
       <dd className="m-0">

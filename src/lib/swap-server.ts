@@ -1,7 +1,7 @@
 import "server-only";
 import { jupiterConfig } from "./config";
 import { getMintAccount } from "./helius";
-import { fromUnits, ISSUER_CONTROLLED, SOL_MINT, solToLamports, type SwapQuote } from "./swap";
+import { AUTO_QUOTE_SLIPPAGE_BPS, fromUnits, ISSUER_CONTROLLED, PRIORITY, SOL_MINT, solToLamports, type BuyOptions, type SwapQuote } from "./swap";
 
 // Jupiter quote and swap-building calls for Checked Buy. The server only builds
 // the transaction; the buyer's wallet signs and sends it, so no funds pass here.
@@ -55,9 +55,10 @@ async function decimalsOf(mint: string): Promise<number> {
   return decimals;
 }
 
-async function rawQuote(mint: string, sol: number): Promise<JupiterQuote> {
+async function rawQuote(mint: string, sol: number, slippageBps: number | null): Promise<JupiterQuote> {
   const { feeBps } = jupiterConfig();
-  const q = new URLSearchParams({ inputMint: SOL_MINT, outputMint: mint, amount: solToLamports(sol).toString(), slippageBps: "100", swapMode: "ExactIn" });
+  const slippage = String(slippageBps ?? AUTO_QUOTE_SLIPPAGE_BPS);
+  const q = new URLSearchParams({ inputMint: SOL_MINT, outputMint: mint, amount: solToLamports(sol).toString(), slippageBps: slippage, swapMode: "ExactIn" });
   if (feeBps > 0) q.set("platformFeeBps", String(feeBps));
   return (await jup(`/quote?${q}`)) as JupiterQuote;
 }
@@ -74,20 +75,21 @@ function summarize(quote: JupiterQuote, sol: number, decimals: number): SwapQuot
   };
 }
 
-export async function quoteBuy(mint: string, sol: number): Promise<SwapQuote> {
-  const [quote, decimals] = await Promise.all([rawQuote(mint, sol), decimalsOf(mint)]);
+export async function quoteBuy(mint: string, sol: number, slippageBps: number | null): Promise<SwapQuote> {
+  const [quote, decimals] = await Promise.all([rawQuote(mint, sol, slippageBps), decimalsOf(mint)]);
   return summarize(quote, sol, decimals);
 }
 
 // A fresh quote turned into an unsigned transaction for `user` to sign.
-export async function buildBuy(mint: string, sol: number, user: string): Promise<{ transaction: string; quote: SwapQuote; simulationError: string | null }> {
+export async function buildBuy(mint: string, sol: number, user: string, options: BuyOptions): Promise<{ transaction: string; quote: SwapQuote; simulationError: string | null }> {
   const { feeAccount, feeBps } = jupiterConfig();
   // The same hard stop the buy panel shows, enforced here too: a token whose
   // holders can be frozen may never be sellable.
   const account = await getMintAccount(mint);
   if (account.freezeAuthority && !ISSUER_CONTROLLED.has(mint)) throw new SwapError("Buying is blocked: this token’s freeze authority is on, so holders could be stopped from selling.", 409);
   decimalsCache.set(mint, account.decimals);
-  const quote = await rawQuote(mint, sol);
+  const quote = await rawQuote(mint, sol, options.slippageBps);
+  const priority = PRIORITY[options.priority];
   const decimals = account.decimals;
   const built = (await jup("/swap", {
     method: "POST",
@@ -95,9 +97,10 @@ export async function buildBuy(mint: string, sol: number, user: string): Promise
       quoteResponse: quote,
       userPublicKey: user,
       dynamicComputeUnitLimit: true,
-      // Let Jupiter pick slippage from the token's volatility, so buyers never tune it.
-      dynamicSlippage: true,
-      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 1_000_000, priorityLevel: "high" } },
+      // Auto slippage lets Jupiter pick it from the token's volatility; a set
+      // slippage uses the quote's slippageBps as is.
+      dynamicSlippage: options.slippageBps === null,
+      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: priority.maxLamports, priorityLevel: priority.jupiterLevel } },
       ...(feeBps > 0 ? { feeAccount } : {}),
     }),
   })) as { swapTransaction: string; simulationError?: { error?: string } | null };

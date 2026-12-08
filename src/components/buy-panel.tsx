@@ -5,8 +5,10 @@ import { useSelectedWalletAccount, useSignAndSendTransaction } from "@solana/rea
 import type { UiWalletAccount } from "@wallet-standard/react";
 import { useEffect, useRef, useState } from "react";
 import type { EvidenceReport } from "@/lib/evidence";
+import { solscanUrl } from "@/lib/explorer";
 import { compact } from "@/lib/format";
-import { AMOUNT_PRESETS, buyGate, checkBuyAmount, type SwapQuote } from "@/lib/swap";
+import { AMOUNT_PRESETS, buyGate, checkBuyAmount, DEFAULT_BUY_OPTIONS, isPriority, type BuyOptions, type SwapQuote } from "@/lib/swap";
+import { ExplorerLink } from "./explorer-link";
 import { Icon } from "./icon";
 import { ConnectDialog, isUserRejection } from "./wallet/connect-dialog";
 import { useSession } from "./wallet/wallet-providers";
@@ -55,6 +57,7 @@ function Panel({ report, sample }: { report: EvidenceReport; sample: boolean }) 
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [connecting, setConnecting] = useState(false);
   const [pendingBuy, setPendingBuy] = useState(false);
+  const [options, setOptions] = useState<BuyOptions>(DEFAULT_BUY_OPTIONS);
   const [account] = useSelectedWalletAccount();
   const { lead } = useSession();
 
@@ -64,15 +67,18 @@ function Panel({ report, sample }: { report: EvidenceReport; sample: boolean }) 
     if (window.location.hash === "#buy") document.getElementById("buy")?.scrollIntoView({ block: "start" });
   }, []);
 
-  // Signed in with a default amount set: start on it (unless one was already typed).
+  // Signed in: start on the default amount if one is set, and buy with the
+  // account's slippage and priority.
   useEffect(() => {
     if (!lead) return;
     let live = true;
     fetch("/api/account")
-      .then((r) => r.json() as Promise<{ account?: { settings?: { defaultBuySol?: number | null } } | null }>)
+      .then((r) => r.json() as Promise<{ account?: { settings?: { defaultBuySol?: number | null; slippageBps?: number | null; priority?: string } } | null }>)
       .then((b) => {
-        const d = b.account?.settings?.defaultBuySol;
-        if (live && typeof d === "number" && checkBuyAmount(d) === null) setSol(d);
+        const s = b.account?.settings;
+        if (!live || !s) return;
+        if (typeof s.defaultBuySol === "number" && checkBuyAmount(s.defaultBuySol) === null) setSol(s.defaultBuySol);
+        setOptions({ slippageBps: typeof s.slippageBps === "number" ? s.slippageBps : null, priority: isPriority(s.priority) ? s.priority : DEFAULT_BUY_OPTIONS.priority });
       })
       .catch(() => {});
     return () => {
@@ -98,7 +104,7 @@ function Panel({ report, sample }: { report: EvidenceReport; sample: boolean }) 
     let live = true;
     const load = async () => {
       try {
-        const res = await fetch(`/api/swap/quote?mint=${report.mint}&sol=${sol}`);
+        const res = await fetch(`/api/swap/quote?mint=${report.mint}&sol=${sol}${options.slippageBps === null ? "" : `&slippage=${options.slippageBps}`}`);
         const body = (await res.json()) as { quote?: SwapQuote; error?: string };
         if (!live) return;
         if (body.quote) {
@@ -118,7 +124,7 @@ function Panel({ report, sample }: { report: EvidenceReport; sample: boolean }) 
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [report.mint, sol, sample, gate.blocked]);
+  }, [report.mint, sol, sample, gate.blocked, options.slippageBps]);
 
   function pick(n: number) {
     setSol(n);
@@ -207,7 +213,7 @@ function Panel({ report, sample }: { report: EvidenceReport; sample: boolean }) 
               <span className={quote.priceImpactPct >= HIGH_IMPACT_PCT ? "font-bold text-ev-against" : undefined}>
                 {quote.priceImpactPct < 0.01 ? "<0.01" : quote.priceImpactPct.toFixed(2)}%
               </span>{" "}
-              · via {quote.route.join(" → ") || "Jupiter"}
+              · slippage {options.slippageBps === null ? "auto" : `${options.slippageBps / 100}%`} · via {quote.route.join(" → ") || "Jupiter"}
               {quote.feeBps > 0 && ` · includes a ${quote.feeBps / 100}% fee`}
             </span>
             {quote.priceImpactPct >= HIGH_IMPACT_PCT && (
@@ -239,6 +245,7 @@ function Panel({ report, sample }: { report: EvidenceReport; sample: boolean }) 
           account={account}
           mint={report.mint}
           sol={sol}
+          options={options}
           symbol={symbol}
           ready={ready}
           autoStart={pendingBuy}
@@ -289,6 +296,7 @@ function BuyButton({
   account,
   mint,
   sol,
+  options,
   symbol,
   ready,
   autoStart,
@@ -299,6 +307,7 @@ function BuyButton({
   account: UiWalletAccount;
   mint: string;
   sol: number;
+  options: BuyOptions;
   symbol: string;
   ready: boolean;
   autoStart: boolean;
@@ -315,7 +324,7 @@ function BuyButton({
       const res = await fetch("/api/swap/build", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mint, sol, user: account.address }),
+        body: JSON.stringify({ mint, sol, user: account.address, ...options }),
       });
       const body = (await res.json()) as { transaction?: string; quote?: SwapQuote; error?: string };
       if (!res.ok || !body.transaction) throw new Error(body.error ?? "We couldn’t prepare the swap.");
@@ -362,14 +371,12 @@ async function waitForConfirmation(signature: string, amount: number): Promise<S
       // Keep waiting; the next check may succeed.
     }
   }
-  return { kind: "failed", signature, message: "Still not confirmed after a minute. Check the transaction on Solscan." };
+  return { kind: "failed", signature, message: "Still not confirmed after a minute. Check the transaction in your block explorer." };
 }
 
 function StatusLine({ status, symbol }: { status: Status; symbol: string }) {
   const link = (sig: string) => (
-    <a className="su-link" href={`https://solscan.io/tx/${sig}`} target="_blank" rel="noopener noreferrer">
-      View on Solscan
-    </a>
+    <ExplorerLink className="su-link" href={solscanUrl("tx", sig)} label="View on Solscan" />
   );
   if (status.kind === "done")
     return (

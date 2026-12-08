@@ -63,7 +63,8 @@ export const endorsements = pgTable(
 // point at it, so one person can sign in several ways to the same account.
 export const accounts = pgTable("accounts", {
   id: text("id").primaryKey(),
-  settings: jsonb("settings").$type<AccountSettings>().notNull().default({ defaultBuySol: null }),
+  // Rows made before a setting existed lack its key; readSettings fills defaults.
+  settings: jsonb("settings").$type<Partial<AccountSettings>>().notNull().default({ defaultBuySol: null }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { solscanUrl, type ExplorerKind } from "@/lib/explorer";
+import { ExplorerLink } from "./explorer-link";
 import { shortAddress } from "@/lib/format";
 import { Icon } from "./icon";
 import { useToast } from "./toast";
@@ -34,9 +35,9 @@ export function AddressChip({ address, name = "address", copy = true, explorer }
         </button>
       )}
       {explorer && (
-        <a className="ck-addr-btn" href={solscanUrl(explorer, address)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${name} on Solscan`}>
+        <ExplorerLink className="ck-addr-btn" href={solscanUrl(explorer, address)} aria-label={`Open ${name} on Solscan`}>
           <Icon name="external-link" size={16} />
-        </a>
+        </ExplorerLink>
       )}
     </span>
   );

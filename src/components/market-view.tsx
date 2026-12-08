@@ -1,5 +1,6 @@
 import type { EvidenceReport } from "@/lib/evidence";
 import { solscanUrl } from "@/lib/explorer";
+import { ExplorerLink } from "./explorer-link";
 import { compact, formatDate, percent, usd } from "@/lib/format";
 import type { CheckStatus, Confidence, CrossCheck, MarketData, Severity, Warning } from "@/lib/market";
 import { Icon, type IconName } from "./icon";
@@ -220,9 +221,9 @@ export function PoolsTable({ market, sample }: { market: MarketData; sample: boo
                 {sample ? (
                   <span className="label">{p.name}</span>
                 ) : (
-                  <a href={solscanUrl("account", p.address)} target="_blank" rel="noopener noreferrer" className="label text-link underline underline-offset-[3px]">
+                  <ExplorerLink href={solscanUrl("account", p.address)} className="label text-link underline underline-offset-[3px]">
                     {p.name}
-                  </a>
+                  </ExplorerLink>
                 )}
               </td>
               <td data-label="Exchange" className="capitalize">

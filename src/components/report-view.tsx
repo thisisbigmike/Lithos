@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { EvidenceReport } from "@/lib/evidence";
 import { solscanUrl } from "@/lib/explorer";
+import { ExplorerLink } from "./explorer-link";
 import { compact, formatDate, formatDateTime, formatTimeUtc, percent, shortAddress, usd } from "@/lib/format";
 import { countLevels, LEVEL_ORDER, type Level } from "@/lib/levels";
 import { AddressChip } from "./address-chip";
@@ -253,9 +254,9 @@ function TxLink({ sig, sample }: { sig: string; sample: boolean }) {
   return sample ? (
     <span className="label">{shortAddress(sig)}</span>
   ) : (
-    <a href={solscanUrl("tx", sig)} target="_blank" rel="noopener noreferrer" className="label text-link underline underline-offset-[3px]">
+    <ExplorerLink href={solscanUrl("tx", sig)} className="label text-link underline underline-offset-[3px]">
       {shortAddress(sig)}
-    </a>
+    </ExplorerLink>
   );
 }
 

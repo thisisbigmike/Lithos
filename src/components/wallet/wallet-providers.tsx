@@ -3,6 +3,8 @@
 import { SelectedWalletAccountContextProvider } from "@solana/react";
 import type { UiWallet } from "@wallet-standard/react";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { isExplorer } from "@/lib/explorer";
+import { setExplorerPreference } from "../explorer-link";
 
 const STORAGE_KEY = "ck-wallet-account";
 
@@ -64,6 +66,18 @@ function SessionProvider({ children }: { children: React.ReactNode }) {
       live = false;
     };
   }, []);
+
+  // Signed in: copy the account's explorer choice to this device for every link.
+  useEffect(() => {
+    if (!lead) return;
+    fetch("/api/account")
+      .then((r) => r.json() as Promise<{ account?: { settings?: { explorer?: unknown } } | null }>)
+      .then((b) => {
+        const explorer = b.account?.settings?.explorer;
+        if (isExplorer(explorer)) setExplorerPreference(explorer);
+      })
+      .catch(() => {});
+  }, [lead]);
 
   const signOut = useCallback(async () => {
     await fetch("/api/auth/session", { method: "DELETE" });

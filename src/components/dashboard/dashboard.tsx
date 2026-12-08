@@ -7,10 +7,12 @@ import type { Account, Follow } from "@/lib/account/model";
 import { BRAND } from "@/lib/brand";
 import type { Flag, Holding } from "@/lib/dashboard";
 import type { BuyRow, FeedRow, Portfolio, WatchRow } from "@/lib/dashboard-server";
+import { solscanUrl } from "@/lib/explorer";
 import { compact, formatDate, percent, shortAddress, usd } from "@/lib/format";
 import { AccountButton } from "../account-button";
 import { AccountSkeleton, FollowSection, getJson, SettingsSection } from "../account-view";
 import { EmptyState } from "../empty-state";
+import { ExplorerLink } from "../explorer-link";
 import { Icon, type IconName } from "../icon";
 import { MyKits } from "../kit/my-kits";
 import { priceText } from "../market-view";
@@ -514,9 +516,9 @@ function BuysCard({ limit, onMore }: { limit?: number; onMore?: () => void }) {
                 </Link>
                 <span className="label truncate text-muted">
                   {b.sol} SOL for {compact(b.outAmount)} · {formatDate(b.at)} ·{" "}
-                  <a href={`https://solscan.io/tx/${b.signature}`} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-[3px]">
+                  <ExplorerLink href={solscanUrl("tx", b.signature)} className="text-link underline underline-offset-[3px]">
                     tx
-                  </a>
+                  </ExplorerLink>
                 </span>
               </div>
               <div className="flex shrink-0 flex-col items-end">

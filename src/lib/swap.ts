@@ -7,6 +7,39 @@ export const MIN_BUY_SOL = 0.001;
 export const MAX_BUY_SOL = 100;
 export const AMOUNT_PRESETS = [0.1, 0.5, 1] as const;
 
+// Slippage in basis points (100 = 1%). Null means auto: Jupiter picks it from
+// the token's volatility when it builds the swap.
+export const SLIPPAGE_PRESETS_BPS = [50, 100, 300] as const;
+export const MIN_SLIPPAGE_BPS = 10;
+export const MAX_SLIPPAGE_BPS = 5000;
+// What the quote assumes when slippage is auto.
+export const AUTO_QUOTE_SLIPPAGE_BPS = 100;
+
+export function checkSlippage(bps: number): string | null {
+  if (!Number.isInteger(bps) || bps < MIN_SLIPPAGE_BPS || bps > MAX_SLIPPAGE_BPS) {
+    return `Slippage must be between ${MIN_SLIPPAGE_BPS / 100}% and ${MAX_SLIPPAGE_BPS / 100}%.`;
+  }
+  return null;
+}
+
+// How hard a buy competes to land in a block. Jupiter sets the fee from recent
+// network fees at that level, never above the cap.
+export const PRIORITY = {
+  normal: { label: "Normal", jupiterLevel: "medium", maxLamports: 300_000 },
+  fast: { label: "Fast", jupiterLevel: "high", maxLamports: 1_000_000 },
+  turbo: { label: "Turbo", jupiterLevel: "veryHigh", maxLamports: 4_000_000 },
+} as const;
+export type Priority = keyof typeof PRIORITY;
+export const DEFAULT_PRIORITY: Priority = "fast";
+
+export function isPriority(x: unknown): x is Priority {
+  return typeof x === "string" && Object.hasOwn(PRIORITY, x);
+}
+
+// The options a buy is quoted and built with.
+export type BuyOptions = { slippageBps: number | null; priority: Priority };
+export const DEFAULT_BUY_OPTIONS: BuyOptions = { slippageBps: null, priority: DEFAULT_PRIORITY };
+
 export type SwapQuote = {
   // What the user pays and gets, in whole tokens.
   inSol: number;
