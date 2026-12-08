@@ -12,8 +12,9 @@ import { useToast } from "./toast";
 
 export async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
-  const body = (await res.json()) as T & { error?: string };
-  if (!res.ok) throw new Error(body.error ?? "Something went wrong.");
+  // A crashed route can send no body at all; report the status instead of a parse error.
+  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!res.ok || !body) throw new Error(body?.error ?? `The server couldn’t answer (error ${res.status}). Try again in a minute.`);
   return body;
 }
 

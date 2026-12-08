@@ -44,7 +44,7 @@ export function MyKits({ embedded = false, startOpen = false }: { embedded?: boo
     let live = true;
     (async () => {
       const res = await fetch("/api/kits", { cache: "no-store" });
-      const body = (await res.json()) as { kits?: KitSummary[]; error?: string };
+      const body = ((await res.json().catch(() => null)) ?? {}) as { kits?: KitSummary[]; error?: string };
       if (!live) return;
       // The session ran out since the page loaded: show the connect step again.
       if (res.status === 401) {

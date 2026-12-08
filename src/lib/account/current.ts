@@ -1,5 +1,6 @@
 import "server-only";
-import { jsonError } from "../kits/api";
+import { connection } from "next/server";
+import { jsonError, serverError } from "../kits/api";
 import { sessionAddress } from "../session";
 import type { Account } from "./model";
 import { accountStore } from "./store";
@@ -13,6 +14,12 @@ export async function currentAccount(): Promise<{ account: Account; wallet: stri
 }
 
 export async function requireAccount(): Promise<{ account: Account; wallet: string } | { response: Response }> {
-  const current = await currentAccount();
-  return current ?? { response: jsonError(401, "Sign in with your wallet first.") };
+  // Per request, never prerendered; outside the try so Next's own signal isn't swallowed.
+  await connection();
+  try {
+    const current = await currentAccount();
+    return current ?? { response: jsonError(401, "Sign in with your wallet first.") };
+  } catch (e) {
+    return { response: serverError(e, "We couldn’t load your account.") };
+  }
 }

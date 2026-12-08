@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { jsonError } from "@/lib/kits/api";
+import { jsonError, serverError } from "@/lib/kits/api";
 import { EMPTY_LINKS, EMPTY_PACK, newKitId, type Kit, type SupportTotals } from "@/lib/kits/model";
 import { kitSummary } from "@/lib/kits/progress";
 import { kitStore } from "@/lib/kits/store";
@@ -21,9 +21,13 @@ export async function GET(req: NextRequest) {
   if (!lead) return jsonError(401, "Connect the lead wallet first.");
   const mint = req.nextUrl.searchParams.get("mint");
   if (!mint) {
-    const kits = await kitStore().listByLead(lead);
-    const summaries = await Promise.all(kits.map(async (kit) => kitSummary(kit, await supportFor(kit))));
-    return Response.json({ kits: summaries }, { headers: { "cache-control": "no-store" } });
+    try {
+      const kits = await kitStore().listByLead(lead);
+      const summaries = await Promise.all(kits.map(async (kit) => kitSummary(kit, await supportFor(kit))));
+      return Response.json({ kits: summaries }, { headers: { "cache-control": "no-store" } });
+    } catch (e) {
+      return serverError(e, "We couldn’t load your kits.");
+    }
   }
   if (!isValidMint(mint)) return jsonError(400, "Not a valid Solana token address.");
   return Response.json({ kit: await kitStore().findByLead(lead, mint) });

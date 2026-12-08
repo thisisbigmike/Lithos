@@ -1,13 +1,18 @@
-import type { NextRequest } from "next/server";
+import { connection, type NextRequest } from "next/server";
 import { currentAccount, requireAccount } from "@/lib/account/current";
 import { accountStore } from "@/lib/account/store";
-import { jsonError } from "@/lib/kits/api";
+import { jsonError, serverError } from "@/lib/kits/api";
 import { checkBuyAmount } from "@/lib/swap";
 
 // The signed-in account, or { account: null } when signed out.
 export async function GET() {
-  const current = await currentAccount();
-  return Response.json(current ?? { account: null, wallet: null }, { headers: { "cache-control": "no-store" } });
+  await connection();
+  try {
+    const current = await currentAccount();
+    return Response.json(current ?? { account: null, wallet: null }, { headers: { "cache-control": "no-store" } });
+  } catch (e) {
+    return serverError(e, "We couldn’t load your account.");
+  }
 }
 
 // Update settings: { settings: { defaultBuySol: number | null } }.
