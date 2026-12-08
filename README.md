@@ -1,5 +1,7 @@
 # Lithos
 
+**Live: [lithos.greazemike.com](https://lithos.greazemike.com)**
+
 Solana token reports that check every number against a second source. *Lithos* is Greek for "stone", as in the touchstone used to test whether gold is real. Paste a contract address and Lithos:
 
 - **Cross-checks the numbers.** Price, total supply, holder count, market cap, mint and freeze authority, and ticker, compared between CoinGecko's token data, CoinGecko's pool data and the Solana blockchain. Each check shows every source's value and whether they agree.
