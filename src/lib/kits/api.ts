@@ -11,9 +11,19 @@ export function jsonError(status: number, error: string, extra?: object): Respon
 // problems (no database, no tables, no session secret) get a message that says so.
 export function serverError(e: unknown, fallback: string): Response {
   console.error(e);
-  const message = e instanceof Error ? e.message : String(e);
+  // Drizzle wraps driver errors ("Failed query: …"), so read the whole cause chain.
+  const messages: string[] = [];
+  const codes: unknown[] = [];
+  for (let err: unknown = e, depth = 0; err && depth < 5; err = (err as { cause?: unknown }).cause, depth++) {
+    messages.push(err instanceof Error ? err.message : String(err));
+    codes.push((err as { code?: unknown }).code);
+  }
+  const message = messages.join(" | ");
   if (/DATABASE_URL|SESSION_SECRET/.test(message)) return jsonError(503, "Accounts aren’t set up on this server yet.");
-  if (/relation .* does not exist/i.test(message)) return jsonError(503, "The account database isn’t ready yet. Its tables haven’t been created.");
+  // 42P01: undefined_table.
+  if (codes.includes("42P01") || /relation .* does not exist/i.test(message)) {
+    return jsonError(503, "The account database isn’t ready yet. Its tables haven’t been created.");
+  }
   return jsonError(500, fallback);
 }
 
