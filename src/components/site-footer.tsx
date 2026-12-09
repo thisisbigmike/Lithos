@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BRAND, SAMPLE_HREF } from "@/lib/brand";
+import { LithosMark } from "./lithos-mark";
 
 // Two panels, after SolaceUI's "Footer Section 4": a brand panel in the accent
 // color and a card with the link groups and the legal notes.
@@ -46,7 +47,8 @@ export function SiteFooter() {
             </filter>
             <rect width="100%" height="100%" filter="url(#footer-grain)" />
           </svg>
-          <Link href="/" className="su-wordmark su-wordmark-md relative self-start text-on-accent no-underline">
+          <Link href="/" className="group su-wordmark su-wordmark-md relative flex items-center gap-2 self-start text-on-accent no-underline">
+            <LithosMark size={34} />
             {BRAND.name}
           </Link>
           <div className="relative flex flex-col gap-4">

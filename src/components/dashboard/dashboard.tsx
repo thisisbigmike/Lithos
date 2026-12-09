@@ -16,6 +16,7 @@ import { ExplorerLink } from "../explorer-link";
 import { Icon, type IconName } from "../icon";
 import { MyKits } from "../kit/my-kits";
 import { priceText } from "../market-view";
+import { LithosMark } from "../lithos-mark";
 import { useToast } from "../toast";
 import { useSession } from "../wallet/wallet-providers";
 import { AppShell, Avatar, type ShellTab } from "./shell";
@@ -73,7 +74,8 @@ export function Dashboard() {
   if (!lead) {
     return (
       <div className="mx-auto flex min-h-screen w-full max-w-[640px] flex-col justify-center gap-6 p-6">
-        <Link href="/" className="su-wordmark su-wordmark-md self-center no-underline">
+        <Link href="/" className="group su-wordmark su-wordmark-md flex items-center gap-2 self-center no-underline">
+          <LithosMark size={34} />
           {BRAND.name}
         </Link>
         <EmptyState

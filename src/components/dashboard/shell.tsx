@@ -6,6 +6,7 @@ import type { Follow } from "@/lib/account/model";
 import { BRAND } from "@/lib/brand";
 import { shortAddress } from "@/lib/format";
 import { Icon, type IconName } from "../icon";
+import { LithosMark } from "../lithos-mark";
 
 // The dashboard's app shell, after shadcnstore's "App Dashboard Layout": a
 // sidebar (nav, followed wallets, the signed-in wallet at the bottom) that
@@ -82,10 +83,8 @@ export function AppShell({
   const sidebar = (
     <div className="flex h-full flex-col gap-4 p-3">
       <div className={`flex h-11 items-center gap-2 px-2 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
-        <Link href="/" className="flex min-w-0 items-center gap-2 no-underline">
-          <span aria-hidden className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent font-extrabold text-on-accent">
-            L
-          </span>
+        <Link href="/" className="group flex min-w-0 items-center gap-2 no-underline">
+          <LithosMark size={32} />
           <span className={`su-wordmark su-wordmark-sm truncate ${label}`}>{BRAND.name}</span>
         </Link>
       </div>
