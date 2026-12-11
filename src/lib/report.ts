@@ -6,7 +6,7 @@ import { coingeckoConfig, heliusApiKey, lookbackDays } from "./config";
 import { BUILD_STEPS, buildEvidenceReport, type BuildStep, type EvidenceReport, type EvidenceSources, type StepState } from "./evidence";
 import * as helius from "./helius";
 import type { HolderSnapshot } from "./kits/model";
-import { aggregateByOwner, sha256Hex, snapshotCsv } from "./snapshot";
+import { aggregateByOwner, sha256Hex, snapshotCsv, type Holder } from "./snapshot";
 
 export function isValidMint(value: string): boolean {
   return isAddress(value);
@@ -89,8 +89,33 @@ export async function buildKitEvidence(mint: string): Promise<{ report: Evidence
   };
 }
 
-export async function getSnapshotCsv(mint: string): Promise<{ csv: string; sha256: string; truncated: boolean }> {
+export type HolderSnapshotFile = {
+  csv: string;
+  sha256: string;
+  truncated: boolean;
+  holders: Holder[];
+  decimals: number;
+  supply: bigint | null;
+  name: string | null;
+  symbol: string | null;
+};
+
+// A fresh holder snapshot: the canonical CSV and its hash, plus what the
+// formatted spreadsheet needs.
+export async function getSnapshotFile(mint: string): Promise<HolderSnapshotFile> {
   const [{ accounts, truncated }, asset] = await Promise.all([helius.getTokenAccounts(mint), helius.getAsset(mint)]);
-  const csv = snapshotCsv(aggregateByOwner(accounts), asset.decimals ?? 0);
-  return { csv, sha256: await sha256Hex(csv), truncated };
+  const holders = aggregateByOwner(accounts);
+  const decimals = asset.decimals ?? 0;
+  const csv = snapshotCsv(holders, decimals);
+  return {
+    csv,
+    sha256: await sha256Hex(csv),
+    truncated,
+    holders,
+    decimals,
+    supply: asset.supply,
+    name: asset.name,
+    symbol: asset.symbol,
+  };
 }
+

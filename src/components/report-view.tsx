@@ -564,10 +564,16 @@ function SnapshotSection({ report, sample }: { report: EvidenceReport; sample: b
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="ck-help">Top holders include liquidity pools and exchanges.</p>
         {!sample && (
-          <a href={`/api/snapshot/${report.mint}`} className="su-btn su-btn-secondary su-btn-md">
-            <Icon name="download" size={18} />
-            Download holder list (CSV)
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/api/snapshot/${report.mint}?format=xlsx`} className="su-btn su-btn-primary su-btn-md">
+              <Icon name="download" size={18} />
+              Holder list (spreadsheet)
+            </a>
+            <a href={`/api/snapshot/${report.mint}`} className="su-btn su-btn-secondary su-btn-md" title="The exact file whose SHA-256 Lithos records as evidence">
+              <Icon name="download" size={18} />
+              Canonical CSV
+            </a>
+          </div>
         )}
       </div>
     </>
