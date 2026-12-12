@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Liquid Glass is vendored from its shadcn registry and kept verbatim.
+    "src/components/liquid-glass/**",
   ]),
 ]);
 
