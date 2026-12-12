@@ -71,6 +71,9 @@ export function AddressForm({ showHelp = true }: { showHelp?: boolean }) {
           <Link href={SAMPLE_HREF} className="su-link">
             See a sample report
           </Link>
+          <Link href="/scan" className="su-link">
+            Check several at once
+          </Link>
         </p>
       )}
     </form>

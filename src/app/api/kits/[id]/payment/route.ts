@@ -7,7 +7,7 @@ import { paymentsFor, savePayment } from "@/lib/payments/store";
 import { checkPayment } from "@/lib/payments/verify";
 import { extendWatchdog, getWatchdog } from "@/lib/watchdog/store";
 
-const isProduct = (x: unknown): x is Product => x === "takeover" || x === "watchdog";
+const isProduct = (x: unknown): x is Exclude<Product, "scanpass"> => x === "takeover" || x === "watchdog";
 
 // GET ?product=takeover|watchdog: what to pay and whether it's paid.
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/kits/[id]/payment">) {
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/kits/[id]/p
   const product = body.product;
 
   try {
-    const check = await checkPayment(body.signature, { payer: lead, treasury, product, kitId: id });
+    const check = await checkPayment(body.signature, { payer: lead, treasury, product, ref: id });
     if (check.status === "pending") return Response.json({ status: "pending" }, { status: 202 });
     if (check.status === "invalid") return jsonError(422, check.reason);
     const fresh = await savePayment({ signature: body.signature, kitId: id, product, payer: lead, amountRaw: check.amountRaw.toString(), chain: RECORD_CHAIN });
