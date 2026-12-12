@@ -79,6 +79,13 @@ export async function getAsset(mint: string): Promise<AssetInfo> {
   };
 }
 
+// Where the token's off-chain metadata (name, image, social links) lives, as
+// its on-chain metadata points to it.
+export async function getMetadataUri(mint: string): Promise<{ jsonUri: string | null; externalUrl: string | null }> {
+  const a = await dasCall<{ content?: { json_uri?: string; links?: { external_url?: string } } }>("getAsset", { id: mint });
+  return { jsonUri: a.content?.json_uri || null, externalUrl: a.content?.links?.external_url || null };
+}
+
 export type MintAccount = { supply: bigint; decimals: number; mintAuthority: string | null; freezeAuthority: string | null };
 
 // Supply and authorities straight from the mint account, over plain RPC, so the

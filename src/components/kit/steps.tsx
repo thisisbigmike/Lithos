@@ -2,7 +2,7 @@
 
 import { useSelectedWalletAccount } from "@solana/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IS_DEVNET, RECORD_CHAIN, txExplorerUrl } from "@/lib/chain";
 import { formatDateTime, shortAddress } from "@/lib/format";
 import { CONTEXT_MAX, DESCRIPTION_MAX, linkUrl, type Kit, type LinkErrors, type OfficialLinks } from "@/lib/kits/model";
@@ -14,9 +14,11 @@ import { LevelChip } from "../level";
 import { VerdictBadge, VERDICT_META } from "../verdict";
 import { useToast } from "../toast";
 import { ConnectDialog } from "../wallet/connect-dialog";
+import { PayDialog, type PaymentIntent } from "../wallet/pay-dialog";
 import { RecordDialog } from "../wallet/record-dialog";
 import { useSession } from "../wallet/wallet-providers";
 import { Field } from "./field";
+import { WatchdogPanel } from "./watchdog-panel";
 
 async function patchKit(id: string, body: object): Promise<{ kit?: Kit; error?: string; errors?: LinkErrors }> {
   const res = await fetch(`/api/kits/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -292,9 +294,11 @@ export function StepSupport({ kit, onContinue }: { kit: Kit; onContinue: () => v
 export function StepRecord({ kit, onKit, onContinue }: { kit: Kit; onKit: (kit: Kit) => void; onContinue: () => void }) {
   const { setLead } = useSession();
   const [account] = useSelectedWalletAccount();
-  const [dialog, setDialog] = useState<"record" | "connect" | null>(null);
+  const [dialog, setDialog] = useState<"record" | "connect" | "pay" | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server asks for the takeover pack payment before recording.
+  const [intent, setIntent] = useState<PaymentIntent | null>(null);
   const walletMatches = account?.address === kit.lead;
 
   async function prepare() {
@@ -305,6 +309,11 @@ export function StepRecord({ kit, onKit, onContinue }: { kit: Kit; onKit: (kit: 
     setError(null);
     try {
       const res = await fetch(`/api/kits/${kit.id}/prepare`, { method: "POST" });
+      if (res.status === 402) {
+        const pay = await fetch(`/api/kits/${kit.id}/payment?product=takeover`);
+        if (pay.ok) setIntent((await pay.json()) as PaymentIntent);
+        return setDialog(walletMatches ? "pay" : "connect");
+      }
       const body = (await res.json()) as { kit?: Kit; error?: string };
       if (!body.kit) return setError(body.error ?? "We couldn’t prepare the fingerprint.");
       onKit(body.kit);
@@ -347,17 +356,35 @@ export function StepRecord({ kit, onKit, onContinue }: { kit: Kit; onKit: (kit: 
         </p>
       )}
       <ErrorLine message={error} />
+      {intent && !intent.paid && (
+        <p className="body m-0">
+          Recording, the submission pack and the PDF are part of the takeover pack: <span className="font-semibold">${intent.usdc} in USDC</span>, once for this token.
+        </p>
+      )}
       <button type="button" className="su-btn su-btn-primary su-btn-lg self-start" onClick={prepare} disabled={preparing}>
         <Icon name="shield-check" size={18} />
-        {preparing ? "Preparing…" : "Record on Solana"}
+        {preparing ? "Preparing…" : intent && !intent.paid ? `Pay $${intent.usdc} and record` : "Record on Solana"}
       </button>
       {dialog === "connect" && (
         <ConnectDialog
           onClose={() => setDialog(null)}
           onSignedIn={(address) => {
             setLead(address);
-            setDialog(address === kit.lead ? "record" : null);
+            setDialog(address === kit.lead ? (intent && !intent.paid ? "pay" : "record") : null);
             if (address !== kit.lead) setError(`That’s a different wallet. Connect ${shortAddress(kit.lead)} to record this kit.`);
+          }}
+        />
+      )}
+      {dialog === "pay" && intent && account && account.address === kit.lead && (
+        <PayDialog
+          kitId={kit.id}
+          intent={intent}
+          account={account}
+          onClose={() => setDialog(null)}
+          onPaid={() => {
+            setIntent({ ...intent, paid: true });
+            setDialog(null);
+            void prepare();
           }}
         />
       )}
@@ -395,7 +422,8 @@ function RecordFacts({ kit }: { kit: Kit }) {
   );
 }
 
-// 6. Pack: payment unlocks the submission pack. Payments aren't live yet.
+// 6. Pack: the submission pack, open once the kit is recorded (recording is the
+// paid step), plus Watchdog for after the takeover.
 export function StepPack({ kit }: { kit: Kit }) {
   const links = (["x", "telegram", "website", "discord"] as const).filter((k) => kit.links[k]);
   return (
@@ -418,12 +446,14 @@ export function StepPack({ kit }: { kit: Kit }) {
               <Icon name="file-text" size={18} />
               Open your submission pack
             </Link>
-            <p className="body m-0 text-muted">Payments aren’t switched on yet, so the pack is open to every recorded kit for now.</p>
+            <PackPaymentNote kitId={kit.id} />
           </>
         ) : (
           <p className="body m-0 text-muted">Record your kit on Solana first. The pack links to its fingerprint.</p>
         )}
-        <p className="body m-0 text-muted">For pump.fun tokens: share 3% of creator fees with Lithos instead of paying up front.</p>
+        <p className="body m-0 text-muted">
+          For pump.fun tokens, paying with a share of creator fees instead is <span className="font-semibold">coming soon</span>.
+        </p>
         <p className="ck-help">Payment covers preparing your evidence. Listing sites make their own decisions, and we can’t guarantee approval.</p>
       </section>
       <section className="su-card gap-4">
@@ -453,6 +483,28 @@ export function StepPack({ kit }: { kit: Kit }) {
           </div>
         )}
       </section>
+      <WatchdogPanel kit={kit} />
     </div>
+  );
+}
+
+// Under the pack link: whether this kit paid, or that payments are off for now.
+function PackPaymentNote({ kitId }: { kitId: string }) {
+  const [intent, setIntent] = useState<PaymentIntent | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/kits/${kitId}/payment?product=takeover`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => live && setIntent(b as PaymentIntent | null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [kitId]);
+  if (!intent) return null;
+  return (
+    <p className="body m-0 text-muted">
+      {intent.enabled ? "Paid. The pack is yours for this token." : "Free during launch: payments switch on later, and kits recorded now stay unlocked."}
+    </p>
   );
 }

@@ -2,6 +2,8 @@ import { boolean, index, integer, jsonb, numeric, pgTable, primaryKey, text, tim
 import type { AccountSettings, IdentityKind } from "@/lib/account/model";
 import type { EvidenceReport } from "@/lib/evidence";
 import type { OfficialLinks, PackState } from "@/lib/kits/model";
+import type { Product } from "@/lib/payments/products";
+import type { AlertKind, ListingResult } from "@/lib/watchdog/model";
 
 // A kit is one lead wallet's takeover case for one token: the report frozen when
 // the kit started, the official links, and the memo that anchors it on Solana.
@@ -125,4 +127,56 @@ export const buys = pgTable(
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("buys_account_idx").on(t.accountId, t.at)],
+);
+
+// USDC payments for a kit, confirmed on-chain before they're saved. The
+// signature is the key, so one transaction can't pay twice.
+export const payments = pgTable(
+  "payments",
+  {
+    signature: text("signature").primaryKey(),
+    kitId: text("kit_id")
+      .notNull()
+      .references(() => kits.id, { onDelete: "cascade" }),
+    product: text("product").$type<Product>().notNull(),
+    payer: text("payer").notNull(),
+    amountRaw: numeric("amount_raw").notNull(),
+    chain: text("chain").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("payments_kit_idx").on(t.kitId)],
+);
+
+// A kit's Watchdog: when it runs until, where to send alerts, and what each
+// listing site showed at the last check.
+export const watchdogs = pgTable("watchdogs", {
+  kitId: text("kit_id")
+    .primaryKey()
+    .references(() => kits.id, { onDelete: "cascade" }),
+  activeUntil: timestamp("active_until", { withTimezone: true }),
+  email: text("email"),
+  telegramChatId: text("telegram_chat_id"),
+  results: jsonb("results").$type<ListingResult[]>().notNull().default([]),
+  // Lookalike tokens already reported, so each is reported once.
+  seenLookalikes: jsonb("seen_lookalikes").$type<string[]>().notNull().default([]),
+  lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// What Watchdog found: shown on the dashboard and sent by email and Telegram.
+export const watchdogAlerts = pgTable(
+  "watchdog_alerts",
+  {
+    id: text("id").primaryKey(),
+    kitId: text("kit_id")
+      .notNull()
+      .references(() => kits.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<AlertKind>().notNull(),
+    title: text("title").notNull(),
+    detail: text("detail").notNull(),
+    url: text("url"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (t) => [index("watchdog_alerts_kit_idx").on(t.kitId, t.createdAt)],
 );

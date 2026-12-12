@@ -5,6 +5,7 @@ import { jsonError } from "@/lib/kits/api";
 import { packUrls } from "@/lib/kits/platforms";
 import { kitStore } from "@/lib/kits/store";
 import { supportTotals } from "@/lib/kits/support";
+import { paymentRequired, takeoverUnlocked } from "@/lib/payments/access";
 import { EvidencePdf } from "@/lib/pdf/evidence-pdf";
 import { sessionAddress } from "@/lib/session";
 
@@ -14,6 +15,8 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/kits/[id]/pd
   const { id } = await ctx.params;
   const kit = await kitStore().get(id);
   if (!kit || (kit.status !== "recorded" && kit.lead !== (await sessionAddress()))) return jsonError(404, "We couldn’t find this kit.");
+  // Recorded kits were already paid for; a draft's PDF is part of the paid pack.
+  if (kit.status !== "recorded" && !(await takeoverUnlocked(kit))) return paymentRequired();
 
   const [snapshot, t] = await Promise.all([kitStore().getSnapshot(id), kitStore().endorsementTotals(id)]);
   // Support only counts on recorded kits that have a holder snapshot.
