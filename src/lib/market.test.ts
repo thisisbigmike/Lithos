@@ -122,7 +122,7 @@ describe("warnings", () => {
     const checks = crossChecks({ ...input, asset: { ...asset, mintAuthority: "Auth1111111111111111111111111111111111111111" }, info: { ...info, mint_authority: "yes" } });
     const w = warningsFor({ ...base, checks, market: { ...base.market!, liquidityUsd: 4_000 }, developerHoldingPct: 12, developerSold: true });
     expect(w.map((x) => x.severity)).toEqual(["danger", "danger", "danger", "caution", "caution"]);
-    expect(w[0].title).toBe("More tokens can still be minted");
+    expect(w[0].title).toBe("Someone can still make more tokens");
   });
 
   it("spots wash-trading patterns and concentrated holders", () => {
@@ -135,14 +135,14 @@ describe("warnings", () => {
         { pct: 20, label: null },
       ],
     }).map((x) => x.title);
-    expect(titles).toContain("24h volume is 18× liquidity");
-    expect(titles).toContain("$900,000 of volume from at most 12 traders");
-    expect(titles).toContain("Top unlabeled wallets hold 45.0%");
+    expect(titles).toContain("Today’s trading is 18× the money in its pools");
+    expect(titles).toContain("$900,000 of trading came from 12 wallets or fewer");
+    expect(titles).toContain("The biggest wallets own 45.0%");
   });
 
   it("notes new launches and source disagreements", () => {
     const checks = crossChecks({ ...input, supply: 900_000_000 });
     const titles = warningsFor({ ...base, checks, market: { ...base.market!, launchedAt: "2026-12-04T12:00:00Z" } }).map((x) => x.title);
-    expect(titles).toEqual(["Launched less than a day ago", "Sources disagree on total supply"]);
+    expect(titles).toEqual(["Started trading less than a day ago", "Sources disagree on total supply"]);
   });
 });

@@ -134,8 +134,8 @@ const tokens = (n: number) => compact(n);
 // Compares two numbers that should agree within `tolerance` (a fraction).
 function compare(id: CrossCheck["id"], label: string, a: { source: string; value: number | null }, b: { source: string; value: number | null }, tolerance: number, show: (n: number) => string, explain: { match: string; mismatch: (diff: number) => string }): CrossCheck {
   const values = [a, b].filter((x) => x.value !== null).map((x) => ({ source: x.source, value: show(x.value!) }));
-  if (a.value === null && b.value === null) return { id, label, status: "missing", values, detail: "Neither source reported this." };
-  if (a.value === null || b.value === null) return { id, label, status: "one-source", values, detail: `Only ${(a.value ?? null) !== null ? a.source : b.source} reported this, so it can't be cross-checked.` };
+  if (a.value === null && b.value === null) return { id, label, status: "missing", values, detail: "Neither place told us this." };
+  if (a.value === null || b.value === null) return { id, label, status: "one-source", values, detail: `Only ${(a.value ?? null) !== null ? a.source : b.source} told us this, so we can’t double-check it.` };
   const diff = relDiff(a.value, b.value);
   return diff <= tolerance ? { id, label, status: "match", values, detail: explain.match } : { id, label, status: "mismatch", values, detail: explain.mismatch(diff) };
 }
@@ -149,11 +149,11 @@ function authority(id: "mintAuthority" | "freezeAuthority", label: string, cg: s
     ...(cgOn !== null ? [{ source: CG, value: show(cgOn) }] : []),
     ...(chainOn !== null ? [{ source: CHAIN, value: show(chainOn) }] : []),
   ];
-  if (cgOn === null && chainOn === null) return { id, label, status: "missing", values, detail: "Neither source reported this." };
-  if (cgOn === null || chainOn === null) return { id, label, status: "one-source", values, detail: "Only one source reported this." };
+  if (cgOn === null && chainOn === null) return { id, label, status: "missing", values, detail: "Neither place told us this." };
+  if (cgOn === null || chainOn === null) return { id, label, status: "one-source", values, detail: "Only one place told us this, so we can’t double-check it." };
   return cgOn === chainOn
-    ? { id, label, status: "match", values, detail: "CoinGecko and the chain agree." }
-    : { id, label, status: "mismatch", values, detail: "CoinGecko's data is out of date with the chain. Trust the on-chain value." };
+    ? { id, label, status: "match", values, detail: "CoinGecko and the blockchain say the same thing." }
+    : { id, label, status: "mismatch", values, detail: "CoinGecko hasn’t caught up with the blockchain. Trust the blockchain’s answer." };
 }
 
 export function crossChecks({ mint, token, pools, info, asset, supply, snapshot }: CheckInput): CrossCheck[] {
@@ -185,7 +185,7 @@ export function crossChecks({ mint, token, pools, info, asset, supply, snapshot 
 
   const holderCheck =
     snapshot?.truncated === true
-      ? { id: "holders" as const, label: "Holders", status: "one-source" as const, values: [...(info?.holders?.count ? [{ source: CG, value: info.holders.count.toLocaleString("en-US") }] : [])], detail: "The on-chain holder count was cut short for this large token, so it can't be compared." }
+      ? { id: "holders" as const, label: "Holders", status: "one-source" as const, values: [...(info?.holders?.count ? [{ source: CG, value: info.holders.count.toLocaleString("en-US") }] : [])], detail: "This token has too many owners to count them all, so we can’t double-check." }
       : compare(
           "holders",
           "Holders",
@@ -205,7 +205,7 @@ export function crossChecks({ mint, token, pools, info, asset, supply, snapshot 
           label: "Market cap",
           status: "one-source",
           values: computedCap !== null ? [{ source: `${CHAIN} supply × price`, value: usd(Math.round(computedCap)) }] : [],
-          detail: "CoinGecko hasn't confirmed a circulating supply for this token, so it shows FDV only. Sites that show a market cap are estimating it.",
+          detail: "CoinGecko doesn’t know how many tokens are really out there, so it only shows what they’d be worth if every token existed (FDV). Sites that show a market cap are guessing.",
         }
       : compare(
           "marketCap",
@@ -221,10 +221,10 @@ export function crossChecks({ mint, token, pools, info, asset, supply, snapshot 
   const chainName = (asset?.symbol ?? "").trim();
   const identityCheck: CrossCheck =
     !cgName || !chainName
-      ? { id: "identity", label: "Ticker", status: cgName || chainName ? "one-source" : "missing", values: [...(cgName ? [{ source: CG, value: cgName }] : []), ...(chainName ? [{ source: CHAIN, value: chainName }] : [])], detail: "Only one source reported the ticker." }
+      ? { id: "identity", label: "Ticker", status: cgName || chainName ? "one-source" : "missing", values: [...(cgName ? [{ source: CG, value: cgName }] : []), ...(chainName ? [{ source: CHAIN, value: chainName }] : [])], detail: "Only one place told us its short name." }
       : cgName.toLowerCase() === chainName.toLowerCase()
-        ? { id: "identity", label: "Ticker", status: "match", values: [{ source: CG, value: cgName }, { source: CHAIN, value: chainName }], detail: "The ticker on CoinGecko matches the token's on-chain metadata." }
-        : { id: "identity", label: "Ticker", status: "mismatch", values: [{ source: CG, value: cgName }, { source: CHAIN, value: chainName || "(none)" }], detail: "The ticker on CoinGecko differs from the on-chain metadata. The metadata may have been changed." };
+        ? { id: "identity", label: "Ticker", status: "match", values: [{ source: CG, value: cgName }, { source: CHAIN, value: chainName }], detail: "Its short name on CoinGecko matches the one saved on the blockchain." }
+        : { id: "identity", label: "Ticker", status: "mismatch", values: [{ source: CG, value: cgName }, { source: CHAIN, value: chainName || "(none)" }], detail: "Its short name on CoinGecko is different from the one on the blockchain. Someone may have changed it." };
 
   return [
     priceCheck,
@@ -266,35 +266,35 @@ const SEVERITY_ORDER: Severity[] = ["danger", "caution", "info"];
 export function warningsFor({ market, checks, developerHoldingPct, developerSold, metadataMutable, topHolders, now }: WarningInput): Warning[] {
   const out: Warning[] = [];
   const on = (id: CrossCheck["id"]) => checks.find((c) => c.id === id)?.values.some((v) => v.value === "On") ?? false;
-  if (on("mintAuthority")) out.push({ severity: "danger", title: "More tokens can still be minted", detail: "Someone holds the mint authority and can create new tokens, diluting every holder.", source: "On-chain · CoinGecko" });
-  if (on("freezeAuthority")) out.push({ severity: "danger", title: "Holders' tokens can be frozen", detail: "Someone holds the freeze authority and can block wallets from selling.", source: "On-chain · CoinGecko" });
+  if (on("mintAuthority")) out.push({ severity: "danger", title: "Someone can still make more tokens", detail: "If they make more, each token you own is worth less.", source: "On-chain · CoinGecko" });
+  if (on("freezeAuthority")) out.push({ severity: "danger", title: "Your tokens can be frozen", detail: "Someone can lock wallets so they can’t sell.", source: "On-chain · CoinGecko" });
 
   const liq = market?.liquidityUsd ?? null;
-  if (liq !== null && liq < 10_000) out.push({ severity: "danger", title: `Very low liquidity (${usd(Math.round(liq))})`, detail: "A small sale can move the price a lot, and you may not be able to sell at the shown price.", source: "CoinGecko API" });
+  if (liq !== null && liq < 10_000) out.push({ severity: "danger", title: `Very little money in its pools (${usd(Math.round(liq))})`, detail: "Selling even a little can push the price down, and you may get less than the price shown.", source: "CoinGecko API" });
 
-  if (developerHoldingPct !== null && developerHoldingPct >= 10) out.push({ severity: "danger", title: `Developer holds ${percent(developerHoldingPct, 1)} of supply`, detail: "One wallet selling that much could crash the price.", source: "CoinGecko API" });
+  if (developerHoldingPct !== null && developerHoldingPct >= 10) out.push({ severity: "danger", title: `The creator owns ${percent(developerHoldingPct, 1)} of all tokens`, detail: "If they sell it all at once, the price could crash.", source: "CoinGecko API" });
 
   const vol = market?.volume24h ?? null;
   if (vol !== null && liq !== null && liq > 0 && vol / liq >= 10) {
-    out.push({ severity: "caution", title: `24h volume is ${Math.round(vol / liq)}× liquidity`, detail: "Volume far above liquidity often comes from bots trading back and forth, not real demand.", source: "CoinGecko API" });
+    out.push({ severity: "caution", title: `Today’s trading is ${Math.round(vol / liq)}× the money in its pools`, detail: "That much trading usually comes from robots buying and selling to themselves, not real buyers.", source: "CoinGecko API" });
   }
   const traders = market?.traders24h ?? null;
   if (vol !== null && traders !== null && vol >= 20_000 && traders < 25) {
-    out.push({ severity: "caution", title: `${usd(Math.round(vol))} of volume from at most ${traders} traders`, detail: "A few wallets making most of the volume is a common sign of wash trading.", source: "CoinGecko API" });
+    out.push({ severity: "caution", title: `${usd(Math.round(vol))} of trading came from ${traders} wallets or fewer`, detail: "When a few wallets do most of the trading, it’s often fake.", source: "CoinGecko API" });
   }
 
   const concentrated = topHolders ? topHolders.filter((h) => !h.label).reduce((s, h) => s + (h.pct ?? 0), 0) : null;
-  if (concentrated !== null && concentrated >= 40) out.push({ severity: "caution", title: `Top unlabeled wallets hold ${percent(concentrated, 1)}`, detail: "The largest holders that aren't pools or exchanges control a big share of supply.", source: "Holder snapshot" });
+  if (concentrated !== null && concentrated >= 40) out.push({ severity: "caution", title: `The biggest wallets own ${percent(concentrated, 1)}`, detail: "The largest owners (not counting pools and exchanges) have a big share. If they sell, the price drops.", source: "Holder snapshot" });
 
   if (market?.launchedAt) {
     const hours = (now.getTime() - Date.parse(market.launchedAt)) / 3_600_000;
-    if (hours < 24) out.push({ severity: "caution", title: "Launched less than a day ago", detail: "New tokens have little history to judge. Prices swing hard in the first days.", source: "CoinGecko API" });
+    if (hours < 24) out.push({ severity: "caution", title: "Started trading less than a day ago", detail: "Brand-new tokens jump up and down a lot.", source: "CoinGecko API" });
   }
-  if (developerSold) out.push({ severity: "caution", title: "The developer has been selling", detail: "The developer wallet sold some of its tokens in the period checked. See the developer section.", source: "CoinGecko API" });
-  if (metadataMutable === true) out.push({ severity: "info", title: "Name, logo and links can still be changed", detail: "The token's metadata isn't locked.", source: "On-chain" });
+  if (developerSold) out.push({ severity: "caution", title: "The creator has been selling", detail: "The wallet that made the token sold some of it recently. See “Is the creator still around?”.", source: "CoinGecko API" });
+  if (metadataMutable === true) out.push({ severity: "info", title: "Its name and picture can still be changed", detail: "Someone can still change the token’s name, picture and links.", source: "On-chain" });
 
   const mismatched = checks.filter((c) => c.status === "mismatch");
-  if (mismatched.length) out.push({ severity: "info", title: `Sources disagree on ${plainList(mismatched.map((c) => c.label.toLowerCase()))}`, detail: "Numbers on screeners may be wrong for this token. See the cross-check table.", source: BRAND.name });
+  if (mismatched.length) out.push({ severity: "info", title: `Sources disagree on ${plainList(mismatched.map((c) => c.label.toLowerCase()))}`, detail: "Prices on other sites might be wrong for this token. See “Can you trust these numbers?”.", source: BRAND.name });
 
   return out.sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity));
 }

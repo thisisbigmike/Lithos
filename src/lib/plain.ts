@@ -1,5 +1,6 @@
 // The report in plain words: an overall rating, a few "in short" sentences and
-// a yes/no safety checklist anyone can read without knowing crypto jargon.
+// a yes/no safety checklist, in words simple enough for a child: short
+// sentences, everyday words, no crypto jargon.
 // Built only from what the report already measured.
 
 import type { EvidenceReport } from "./evidence";
@@ -34,34 +35,34 @@ export function safetyChecks(report: EvidenceReport): SafetyCheck[] {
   const mint = authorityOn(report, "mintAuthority");
   checks.push(
     mint === null
-      ? { id: "mint", label: "Nobody can create more tokens", status: "unknown", detail: "We couldn’t read who controls the supply." }
+      ? { id: "mint", label: "No one can make more tokens", status: "unknown", detail: "We couldn’t see who can make more." }
       : mint
         ? issuer
-          ? { id: "mint", label: "Nobody can create more tokens", status: "warn", detail: "The issuer can create more. That’s normal for stablecoins and wrapped tokens." }
-          : { id: "mint", label: "Nobody can create more tokens", status: "fail", detail: "Someone can still create new tokens at any time, which makes yours worth less." }
-        : { id: "mint", label: "Nobody can create more tokens", status: "pass", detail: "The supply is fixed. No new tokens can be made." },
+          ? { id: "mint", label: "No one can make more tokens", status: "warn", detail: "The company behind it can make more. That’s normal for digital dollars and wrapped coins." }
+          : { id: "mint", label: "No one can make more tokens", status: "fail", detail: "Someone can still make new tokens. More tokens means each one you own is worth less, like printing extra money." }
+        : { id: "mint", label: "No one can make more tokens", status: "pass", detail: "The number of tokens is locked. No one can make more." },
   );
 
   const freeze = authorityOn(report, "freezeAuthority");
   checks.push(
     freeze === null
-      ? { id: "freeze", label: "Nobody can freeze your tokens", status: "unknown", detail: "We couldn’t read who can freeze wallets." }
+      ? { id: "freeze", label: "No one can lock your tokens", status: "unknown", detail: "We couldn’t see who can lock wallets." }
       : freeze
         ? issuer
-          ? { id: "freeze", label: "Nobody can freeze your tokens", status: "warn", detail: "The issuer can freeze wallets. That’s normal for regulated stablecoins." }
-          : { id: "freeze", label: "Nobody can freeze your tokens", status: "fail", detail: "Someone can freeze your tokens so you can’t sell them. This is a common scam." }
-        : { id: "freeze", label: "Nobody can freeze your tokens", status: "pass", detail: "No one can stop you from selling." },
+          ? { id: "freeze", label: "No one can lock your tokens", status: "warn", detail: "The company behind it can lock wallets. That’s normal for digital dollars run by companies." }
+          : { id: "freeze", label: "No one can lock your tokens", status: "fail", detail: "Someone can lock your tokens so you can’t sell them. Scammers do this a lot." }
+        : { id: "freeze", label: "No one can lock your tokens", status: "pass", detail: "No one can stop you from selling." },
   );
 
   const liq = m?.liquidityUsd ?? null;
   checks.push(
     liq === null
-      ? { id: "liquidity", label: "Enough money in the pool to sell", status: "unknown", detail: "We couldn’t find this token’s trading pools." }
+      ? { id: "liquidity", label: "There’s money ready to buy yours", status: "unknown", detail: "We couldn’t find where this token is traded." }
       : liq >= 50_000
-        ? { id: "liquidity", label: "Enough money in the pool to sell", status: "pass", detail: `${money(liq)} sits in its trading pools, so normal-sized sales go through smoothly.` }
+        ? { id: "liquidity", label: "There’s money ready to buy yours", status: "pass", detail: `Its trading pools hold ${money(liq)}, so you can sell without the price dropping much.` }
         : liq >= 10_000
-          ? { id: "liquidity", label: "Enough money in the pool to sell", status: "warn", detail: `Only ${money(liq)} in its pools. Bigger sales will move the price against you.` }
-          : { id: "liquidity", label: "Enough money in the pool to sell", status: "fail", detail: `Just ${money(liq)} in its pools. Selling even a little can crash the price.` },
+          ? { id: "liquidity", label: "There’s money ready to buy yours", status: "warn", detail: `Its pools hold only ${money(liq)}. If you sell a lot, the price drops.` }
+          : { id: "liquidity", label: "There’s money ready to buy yours", status: "fail", detail: `Its pools hold just ${money(liq)}. Selling even a little can make the price fall hard.` },
   );
 
   const vol = m?.volume24h ?? null;
@@ -69,71 +70,71 @@ export function safetyChecks(report: EvidenceReport): SafetyCheck[] {
   const fewTraders = vol !== null && vol >= 20_000 && (m?.traders24h ?? Infinity) < 25;
   checks.push(
     ratio === null
-      ? { id: "trading", label: "Trading looks real", status: "unknown", detail: "Not enough trading data to judge." }
+      ? { id: "trading", label: "The trading looks real", status: "unknown", detail: "There’s not enough trading to tell." }
       : fewTraders || ratio >= 10
-        ? { id: "trading", label: "Trading looks real", status: "fail", detail: fewTraders ? "A handful of wallets make most of the trades, a sign of fake volume." : `Daily trading is ${Math.round(ratio)}× the money in its pools. That much usually means bots trading with themselves.` }
+        ? { id: "trading", label: "The trading looks real", status: "fail", detail: fewTraders ? "Just a few wallets do most of the buying and selling. That’s often fake trading to look busy." : `People traded ${Math.round(ratio)}× more than its pools hold today. That’s usually robots trading with themselves to look busy.` }
         : ratio >= 5
-          ? { id: "trading", label: "Trading looks real", status: "warn", detail: `Daily trading is ${Math.round(ratio)}× the money in its pools, on the high side.` }
-          : { id: "trading", label: "Trading looks real", status: "pass", detail: "Trading volume is in proportion to its liquidity." },
+          ? { id: "trading", label: "The trading looks real", status: "warn", detail: `People traded ${Math.round(ratio)}× what its pools hold today. That’s a lot.` }
+          : { id: "trading", label: "The trading looks real", status: "pass", detail: "The amount of trading fits the size of its pools." },
   );
 
   const top = report.snapshot?.top ?? null;
   const concentrated = top ? top.filter((h) => !h.label).reduce((s, h) => s + (h.pct ?? 0), 0) : null;
   checks.push(
     concentrated === null
-      ? { id: "holders", label: "Not controlled by a few wallets", status: "unknown", detail: "We couldn’t count this token’s holders." }
+      ? { id: "holders", label: "Not owned by just a few wallets", status: "unknown", detail: "We couldn’t count who owns it." }
       : concentrated >= 40
-        ? { id: "holders", label: "Not controlled by a few wallets", status: "fail", detail: `The 10 biggest wallets (not counting pools and exchanges) hold ${percent(concentrated, 0)}. They could sell together and crash the price.` }
+        ? { id: "holders", label: "Not owned by just a few wallets", status: "fail", detail: `The 10 biggest wallets own ${percent(concentrated, 0)} of it (not counting pools and exchanges). If they sell together, the price crashes.` }
         : concentrated >= 25
-          ? { id: "holders", label: "Not controlled by a few wallets", status: "warn", detail: `The 10 biggest wallets hold ${percent(concentrated, 0)} of the supply.` }
-          : { id: "holders", label: "Not controlled by a few wallets", status: "pass", detail: `The 10 biggest wallets hold ${percent(concentrated, 0)}. Ownership is spread out.` },
+          ? { id: "holders", label: "Not owned by just a few wallets", status: "warn", detail: `The 10 biggest wallets own ${percent(concentrated, 0)} of it.` }
+          : { id: "holders", label: "Not owned by just a few wallets", status: "pass", detail: `The 10 biggest wallets own only ${percent(concentrated, 0)}. Lots of people share it.` },
   );
 
   const dev = report.developer;
   const devPct = dev ? (dev.snapshotHoldingPct ?? dev.holdingPct) : null;
   checks.push(
     !dev || devPct === null
-      ? { id: "developer", label: "The creator isn’t sitting on a big bag", status: "unknown", detail: "CoinGecko doesn’t list the creator’s wallet for this token." }
+      ? { id: "developer", label: "The creator doesn’t own a big pile", status: "unknown", detail: "CoinGecko doesn’t say which wallet made this token." }
       : devPct >= 10
-        ? { id: "developer", label: "The creator isn’t sitting on a big bag", status: "fail", detail: `The creator still holds ${percent(devPct, 1)} and could dump it at any time.` }
+        ? { id: "developer", label: "The creator doesn’t own a big pile", status: "fail", detail: `The creator still owns ${percent(devPct, 1)}. They could sell it all at once.` }
         : devPct >= 2
-          ? { id: "developer", label: "The creator isn’t sitting on a big bag", status: "warn", detail: `The creator still holds ${percent(devPct, 1)}.` }
-          : { id: "developer", label: "The creator isn’t sitting on a big bag", status: "pass", detail: devPct === 0 ? "The creator holds none of it." : `The creator holds only ${percent(devPct, 1)}.` },
+          ? { id: "developer", label: "The creator doesn’t own a big pile", status: "warn", detail: `The creator still owns ${percent(devPct, 1)}.` }
+          : { id: "developer", label: "The creator doesn’t own a big pile", status: "pass", detail: devPct === 0 ? "The creator owns none of it." : `The creator owns only ${percent(devPct, 1)}.` },
   );
 
   const conf = report.confidence;
   checks.push(
     !conf || conf.score === null
-      ? { id: "data", label: "The numbers check out", status: "unknown", detail: "Too few sources answered to compare." }
+      ? { id: "data", label: "The numbers match", status: "unknown", detail: "Too few places answered to compare." }
       : conf.label === "High"
-        ? { id: "data", label: "The numbers check out", status: "pass", detail: `CoinGecko and the blockchain agree (${conf.score}/100).` }
+        ? { id: "data", label: "The numbers match", status: "pass", detail: `CoinGecko and the blockchain say the same thing (${conf.score}/100).` }
         : conf.label === "Medium"
-          ? { id: "data", label: "The numbers check out", status: "warn", detail: `Some numbers differ between sources (${conf.score}/100). Trust screeners less for this token.` }
-          : { id: "data", label: "The numbers check out", status: "fail", detail: `Sources disagree on several numbers (${conf.score}/100). Prices shown elsewhere may be wrong.` },
+          ? { id: "data", label: "The numbers match", status: "warn", detail: `Some numbers don’t match between places (${conf.score}/100). Double-check prices you see on other sites.` }
+          : { id: "data", label: "The numbers match", status: "fail", detail: `Lots of numbers don’t match (${conf.score}/100). Prices on other sites might be wrong.` },
   );
 
   const launched = m?.launchedAt ? Date.parse(m.launchedAt) : null;
   const days = launched ? (Date.parse(report.generatedAt) - launched) / 86_400_000 : null;
   checks.push(
     days === null
-      ? { id: "age", label: "Has some history", status: "unknown", detail: "We couldn’t tell when it started trading." }
+      ? { id: "age", label: "It’s been around a while", status: "unknown", detail: "We couldn’t tell when it started trading." }
       : days < 1
-        ? { id: "age", label: "Has some history", status: "warn", detail: "It started trading less than a day ago. Brand-new tokens swing wildly." }
+        ? { id: "age", label: "It’s been around a while", status: "warn", detail: "It started trading less than a day ago. Brand-new tokens jump up and down a lot." }
         : days < 7
-          ? { id: "age", label: "Has some history", status: "warn", detail: `It started trading ${Math.floor(days)} ${Math.floor(days) === 1 ? "day" : "days"} ago.` }
-          : { id: "age", label: "Has some history", status: "pass", detail: `It has been trading for ${Math.floor(days).toLocaleString("en-US")} days.` },
+          ? { id: "age", label: "It’s been around a while", status: "warn", detail: `It started trading ${Math.floor(days)} ${Math.floor(days) === 1 ? "day" : "days"} ago.` }
+          : { id: "age", label: "It’s been around a while", status: "pass", detail: `It has been trading for ${Math.floor(days).toLocaleString("en-US")} days.` },
   );
 
   return checks;
 }
 
 export function overallRating(report: EvidenceReport, checks = safetyChecks(report)): Rating {
-  if (!report.token || !report.market) return { level: "unknown", title: "Not enough data", text: "We couldn’t gather enough about this token to judge it." };
+  if (!report.token || !report.market) return { level: "unknown", title: "Not enough data", text: "We couldn’t learn enough about this token to judge it." };
   const fails = checks.filter((c) => c.status === "fail").length;
   const warns = checks.filter((c) => c.status === "warn").length;
-  if (fails > 0) return { level: "danger", title: "High risk", text: `${fails} serious ${fails === 1 ? "problem" : "problems"} found. Read them before you buy.` };
-  if (warns > 0) return { level: "careful", title: "Be careful", text: `No serious problems, but ${warns} ${warns === 1 ? "thing deserves" : "things deserve"} a closer look.` };
-  return { level: "ok", title: "No red flags found", text: "Its settings are safe and the numbers check out. That doesn’t make it a good investment." };
+  if (fails > 0) return { level: "danger", title: "High risk", text: `We found ${fails} big ${fails === 1 ? "problem" : "problems"}. Read them before you buy.` };
+  if (warns > 0) return { level: "careful", title: "Be careful", text: `No big problems, but ${warns} ${warns === 1 ? "thing needs" : "things need"} a second look.` };
+  return { level: "ok", title: "No red flags found", text: "Nothing looks wrong. That doesn’t mean the price will go up." };
 }
 
 // Three to five short sentences: what it costs, how big it is, what the checks found.
@@ -143,14 +144,14 @@ export function inShort(report: EvidenceReport, checks = safetyChecks(report)): 
   const lines: string[] = [];
   if (m?.priceUsd != null) {
     const ch = m.priceChange24h;
-    lines.push(`${sym} costs ${price(m.priceUsd)}${ch === null ? "." : `, ${ch >= 0 ? "up" : "down"} ${percent(Math.abs(ch), 1)} in the last 24 hours.`}`);
+    lines.push(`One ${sym} costs ${price(m.priceUsd)}.${ch === null ? "" : ` That’s ${ch >= 0 ? "up" : "down"} ${percent(Math.abs(ch), 1)} since yesterday.`}`);
   }
   const size = m?.marketCapUsd ?? m?.fdvUsd ?? null;
-  if (size !== null && m?.liquidityUsd != null) lines.push(`It’s worth about ${money(size)} in total, with ${money(m.liquidityUsd)} available to trade.`);
+  if (size !== null && m?.liquidityUsd != null) lines.push(`All of it together is worth about ${money(size)}. Its pools hold ${money(m.liquidityUsd)} for trading.`);
   const holders = report.snapshot && !report.snapshot.truncated ? report.snapshot.holderCount : report.token?.holderCount;
-  if (holders) lines.push(`${holders.toLocaleString("en-US")} wallets hold it.`);
+  if (holders) lines.push(`${holders.toLocaleString("en-US")} wallets own some.`);
   const known = checks.filter((c) => c.status !== "unknown");
-  if (known.length) lines.push(`${known.filter((c) => c.status === "pass").length} of ${known.length} safety checks pass.`);
+  if (known.length) lines.push(`It passes ${known.filter((c) => c.status === "pass").length} of ${known.length} safety checks.`);
   const worst = checks.find((c) => c.status === "fail") ?? checks.find((c) => c.status === "warn");
   if (worst) lines.push(`Watch out: ${worst.detail.charAt(0).toLowerCase()}${worst.detail.slice(1)}`);
   return lines;

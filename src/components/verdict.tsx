@@ -4,10 +4,10 @@ import { LEVEL_META } from "./level";
 
 // `short` is the badge text: one line even on the narrowest phone.
 export const VERDICT_META: Record<Verdict, { title: string; short: string; text: string }> = {
-  strong: { title: "Strong evidence the developer left", short: "Strong evidence", text: "The developer holds nothing and has been inactive for over a month." },
-  supports: { title: "Some evidence the developer left", short: "Some evidence", text: "Some signs point to an exit, but reviewers may want more." },
-  against: { title: "Mixed evidence: the developer may still be around", short: "Mixed evidence", text: "Some evidence works against your claim. Address it before you submit." },
-  check: { title: "Not enough evidence yet", short: "Not enough evidence", text: "We couldn’t check enough to judge. See what’s missing below." },
+  strong: { title: "Strong evidence the creator left", short: "Strong evidence", text: "The creator owns none of it and has done nothing for over a month." },
+  supports: { title: "Some evidence the creator left", short: "Some evidence", text: "Some signs say the creator left, but reviewers may want more." },
+  against: { title: "Mixed evidence: the creator may still be around", short: "Mixed evidence", text: "Some of the evidence says the creator hasn’t left. Look into it before you submit." },
+  check: { title: "Not enough evidence yet", short: "Not enough evidence", text: "We couldn’t check enough to tell. See what’s missing below." },
 };
 
 export function countText(c: LevelCounts): string {

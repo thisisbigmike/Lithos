@@ -107,7 +107,7 @@ export function ReportView({ report, sample = false, onRetry }: { report: Eviden
       {report.market && <BuyPanel report={report} sample={sample} />}
 
       {report.checks && (
-        <ReportSection id="safety" title="Is it safe to hold?" lead="Eight yes-or-no checks on the things that most often go wrong with Solana tokens. Problems are listed first.">
+        <ReportSection id="safety" title="Is it safe to hold?" lead="Eight yes-or-no questions about what most often goes wrong with Solana tokens. Problems come first.">
           <SafetyChecklist report={report} />
           {otherNotes.length > 0 && (
             <div className="flex flex-col gap-2">
@@ -128,7 +128,7 @@ export function ReportView({ report, sample = false, onRetry }: { report: Eviden
       )}
 
       {report.market && (
-        <ReportSection id="market" title="Market" lead="What it costs, how big it is and how much is traded." aside={<p className="ck-datanote">Data by CoinGecko API</p>}>
+        <ReportSection id="market" title="Market" lead="How much it costs, how big it is, and how much people trade it." aside={<p className="ck-datanote">Data by CoinGecko API</p>}>
           <MarketStats market={report.market} holders={snapshot && !snapshot.truncated ? snapshot.holderCount : (token?.holderCount ?? null)} asOf={report.generatedAt} />
           {report.market.pools.length > 0 && (
             <MoreDetail label={`Where it trades (${report.market.pools.length} ${report.market.pools.length === 1 ? "pool" : "pools"})`}>
@@ -142,11 +142,11 @@ export function ReportView({ report, sample = false, onRetry }: { report: Eviden
         <ReportSection
           id="data"
           title="Can you trust these numbers?"
-          lead="Price sites often disagree. We compare CoinGecko’s data, its trading pools and the Solana blockchain itself."
+          lead="Different websites often show different numbers. We compare CoinGecko, its trading pools and the Solana blockchain itself."
         >
           <p className="title m-0">
-            {agreeing} of {compared} cross-checks agree.
-            {disagreeing.length === 0 ? " Every number we could compare matches." : ""}
+            {agreeing} of {compared} numbers match.
+            {disagreeing.length === 0 ? " Everything we could compare matches." : ""}
           </p>
           {disagreeing.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -160,24 +160,24 @@ export function ReportView({ report, sample = false, onRetry }: { report: Eviden
               ))}
             </ul>
           )}
-          <MoreDetail label="See every source’s numbers">
+          <MoreDetail label="See what each place says">
             <CrossCheckTable checks={report.checks} />
           </MoreDetail>
         </ReportSection>
       )}
 
-      <ReportSection id="developer" title="Is the creator still around?" lead="What the wallet that created the token still holds and has been doing. If it has left, the community can take the token over.">
+      <ReportSection id="developer" title="Is the creator still around?" lead="The wallet that made this token: how much it still owns and what it has been doing. If it has left, the community can take the token over.">
         <VerdictBlock verdict={report.verdict} counts={counts} />
         <div className="grid gap-4 lg:grid-cols-2">
           {signals.map((s) => (
             <EvidenceCard key={s.title} signal={s} linked={!sample} />
           ))}
         </div>
-        <MoreDetail label="Sales, transfers and activity">
+        <MoreDetail label="What the creator sold, sent and did">
           {developer ? (
             <DeveloperSection report={report} sample={sample} />
           ) : (
-            <EmptyState icon="circle-help" title="We couldn’t identify the creator’s wallet" text="CoinGecko doesn’t list a developer wallet for this token." />
+            <EmptyState icon="circle-help" title="We couldn’t find the creator’s wallet" text="CoinGecko doesn’t say which wallet made this token." />
           )}
         </MoreDetail>
         <MoreDetail label="Who can still change the token">
@@ -269,14 +269,14 @@ function DeveloperSection({ report, sample }: { report: EvidenceReport; sample: 
   return (
     <>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-4">
-        <Stat label="Developer wallet" help="The wallet CoinGecko lists as this token’s creator.">
+        <Stat label="Developer wallet" help="The wallet CoinGecko says made this token.">
           <span className="self-start">
             <AddressChip address={developer.address} name="developer wallet" explorer={sample ? undefined : "account"} />
           </span>
         </Stat>
         <Stat
-          label="Holding today"
-          help={`Share of all tokens this wallet still holds. CoinGecko: ${developer.holdingPct === null ? "n/a" : `${developer.holdingPct}%`} · Snapshot: ${
+          label="Owns today"
+          help={`How much of all the tokens this wallet still owns. CoinGecko: ${developer.holdingPct === null ? "n/a" : `${developer.holdingPct}%`} · Snapshot: ${
             developer.snapshotHoldingPct === null ? "n/a" : percent(developer.snapshotHoldingPct)
           }`}
         >
@@ -286,7 +286,7 @@ function DeveloperSection({ report, sample }: { report: EvidenceReport; sample: 
           label="Last activity"
           help={
             <>
-              The last time this wallet sent or received anything on Solana.
+              The last time this wallet sent or got anything on Solana.
               {developer.lastActivity && (
                 <>
                   {" "}
@@ -298,10 +298,10 @@ function DeveloperSection({ report, sample }: { report: EvidenceReport; sample: 
         >
           <p className={mid}>{developer.lastActivity ? formatDate(developer.lastActivity.at) : "—"}</p>
         </Stat>
-        <Stat label="Days silent" help="Days since that last activity.">
+        <Stat label="Days silent" help="Days since it last did anything.">
           <p className={big}>{developer.daysInactive ?? "—"}</p>
         </Stat>
-        <Stat label={`Sold in the last ${developer.lookbackDays} days`} help="Total tokens sold and their value at the time.">
+        <Stat label={`Sold in the last ${developer.lookbackDays} days`} help="How many tokens it sold, and what they were worth then.">
           {history ? (
             <p className={mid}>
               {compact(developer.soldAmount)} · {usd(Math.round(developer.soldUsd))}
@@ -562,7 +562,7 @@ function SnapshotSection({ report, sample }: { report: EvidenceReport; sample: b
         </table>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="ck-help">Top holders include liquidity pools and exchanges.</p>
+        <p className="ck-help">Some of the biggest owners are trading pools and exchanges, not people.</p>
         {!sample && (
           <div className="flex flex-wrap gap-2">
             <a href={`/api/snapshot/${report.mint}?format=xlsx`} className="su-btn su-btn-primary su-btn-md">

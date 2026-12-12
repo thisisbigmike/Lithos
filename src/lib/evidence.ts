@@ -338,8 +338,8 @@ export function deriveSignals({ mint, developer, metadata, token, mintAuthority,
   if (!developer) {
     signals.push({
       level: "check",
-      title: "Developer wallet not found",
-      detail: "CoinGecko doesn't list a developer wallet for this token, so we can't check their exit automatically.",
+      title: "Creator’s wallet not found",
+      detail: "CoinGecko doesn’t say which wallet made this token, so we can’t check if it left.",
       source: "CoinGecko API",
       link: tokenLink,
     });
@@ -349,11 +349,11 @@ export function deriveSignals({ mint, developer, metadata, token, mintAuthority,
     const holdingSource = developer.snapshotHoldingPct !== null && hasSnapshot ? "CoinGecko API · Holder snapshot" : "CoinGecko API";
     if (pct !== null) {
       if (pct === 0) {
-        signals.push({ level: "strong", title: "Developer holds 0% of supply", detail: "The developer wallet holds none of the token.", source: holdingSource, link: walletLink });
+        signals.push({ level: "strong", title: "The creator owns 0% of it", detail: "The wallet that made the token has none left.", source: holdingSource, link: walletLink });
       } else if (pct < 1) {
-        signals.push({ level: "supports", title: `Developer holds ${pct}% of supply`, detail: "Less than 1% of supply is left in the developer wallet.", source: holdingSource, link: walletLink });
+        signals.push({ level: "supports", title: `The creator owns ${pct}% of it`, detail: "Less than 1% of all tokens is left in the creator’s wallet.", source: holdingSource, link: walletLink });
       } else {
-        signals.push({ level: "against", title: `Developer still holds ${pct}% of supply`, detail: "A developer who still holds a large share may not have left.", source: holdingSource, link: walletLink });
+        signals.push({ level: "against", title: `The creator still owns ${pct}% of it`, detail: "A creator who still owns a lot may not have left.", source: holdingSource, link: walletLink });
       }
     }
     const days = developer.daysInactive;
@@ -361,12 +361,12 @@ export function deriveSignals({ mint, developer, metadata, token, mintAuthority,
     if (days !== null && activity) {
       const txLink = { label: `Tx ${shortAddress(activity.signature)}`, href: solscanUrl("tx", activity.signature) };
       if (days >= 30) {
-        signals.push({ level: "strong", title: `No developer activity for ${days} days`, detail: `The developer wallet hasn't sent or received anything since ${formatDate(activity.at)}.`, source: ON_CHAIN, link: txLink });
+        signals.push({ level: "strong", title: `The creator has been quiet for ${days} days`, detail: `The creator’s wallet hasn’t sent or got anything since ${formatDate(activity.at)}.`, source: ON_CHAIN, link: txLink });
       } else if (days >= 7) {
-        signals.push({ level: "supports", title: `No developer activity for ${days} days`, detail: "Inactive for over a week. Some listing sites want a longer silence.", source: ON_CHAIN, link: txLink });
+        signals.push({ level: "supports", title: `The creator has been quiet for ${days} days`, detail: "Quiet for over a week. Some listing sites want a longer wait.", source: ON_CHAIN, link: txLink });
       } else {
         const when = days === 0 ? "today" : `${plural(days, "day")} ago`;
-        signals.push({ level: "against", title: `Developer wallet active ${when}`, detail: "Recent activity weakens a claim that the developer left.", source: ON_CHAIN, link: txLink });
+        signals.push({ level: "against", title: `The creator’s wallet was active ${when}`, detail: "Recent activity makes it less likely the creator left.", source: ON_CHAIN, link: txLink });
       }
     }
     if (developer.sells.length > 0) {
@@ -375,7 +375,7 @@ export function deriveSignals({ mint, developer, metadata, token, mintAuthority,
       const last = developer.sells.at(-1)!.at;
       signals.push({
         level: "supports",
-        title: `Developer sold ${developer.sells.length === 1 ? "once" : `${developer.sells.length} times`}${approx}`,
+        title: `The creator sold ${developer.sells.length === 1 ? "once" : `${developer.sells.length} times`}${approx}`,
         detail: developer.sells.length === 1 ? `Sale on ${formatDate(first)}.` : `Sales between ${formatDate(first)} and ${formatDate(last)}.`,
         source: "CoinGecko API",
         link: { label: plural(developer.sells.length, "transaction"), href: "#developer" },
@@ -385,8 +385,8 @@ export function deriveSignals({ mint, developer, metadata, token, mintAuthority,
       const recipients = new Set(developer.transfersOut.map((t) => t.to)).size;
       signals.push({
         level: "check",
-        title: `Developer moved tokens to ${plural(recipients, "other wallet")}`,
-        detail: "These wallets may also belong to the developer. Check them before you submit.",
+        title: `The creator sent tokens to ${plural(recipients, "other wallet")}`,
+        detail: "Those wallets may also belong to the creator. Check them before you submit.",
         source: "CoinGecko API",
         link: { label: plural(developer.transfersOut.length, "transfer"), href: "#developer" },
       });
@@ -395,21 +395,21 @@ export function deriveSignals({ mint, developer, metadata, token, mintAuthority,
   if (metadata) {
     const devControls = developer && metadata.updateAuthorities.includes(developer.address);
     if (metadata.mutable === false) {
-      signals.push({ level: "supports", title: "Token metadata is locked", detail: "Nobody can change the token's name, logo or links.", source: ON_CHAIN, link: tokenLink });
+      signals.push({ level: "supports", title: "Its name and picture are locked", detail: "No one can change the token’s name, picture or links.", source: ON_CHAIN, link: tokenLink });
     } else if (devControls) {
-      signals.push({ level: "against", title: "Developer can still change the token's metadata", detail: "The developer wallet can still rewrite the token's name, logo and links.", source: ON_CHAIN, link: tokenLink });
+      signals.push({ level: "against", title: "The creator can still change its name and picture", detail: "The creator’s wallet can still change the token’s name, picture and links.", source: ON_CHAIN, link: tokenLink });
     } else if (metadata.mutable && metadata.updateAuthorities.length > 0) {
       signals.push({
         level: "check",
-        title: "Token metadata can still be changed",
-        detail: `${metadata.updateAuthorities.map(shortAddress).join(", ")} can still change the token's name, logo and links.`,
+        title: "Its name and picture can still be changed",
+        detail: `${metadata.updateAuthorities.map(shortAddress).join(", ")} can still change the token’s name, picture and links.`,
         source: ON_CHAIN,
         link: tokenLink,
       });
     }
   }
   if (mintAuthority || token?.mintAuthority === "yes") {
-    signals.push({ level: "against", title: "New tokens can still be created", detail: "Someone still holds the power to mint more of this token.", source: mintAuthority ? ON_CHAIN : "CoinGecko API", link: tokenLink });
+    signals.push({ level: "against", title: "Someone can still make more tokens", detail: "Someone still has the power to make more of this token.", source: mintAuthority ? ON_CHAIN : "CoinGecko API", link: tokenLink });
   }
   return signals;
 }

@@ -25,10 +25,10 @@ const CONFIDENCE_TONE: Record<Confidence["label"], string> = {
 };
 
 const CONFIDENCE_TEXT: Record<Confidence["label"], string> = {
-  High: "CoinGecko, its pools and the chain agree on almost everything.",
-  Medium: "Some numbers disagree between sources. Check the table before you trust a screener.",
-  Low: "Sources disagree on several numbers. Screeners may be showing wrong data for this token.",
-  "Not enough data": "Too few sources answered to cross-check this token.",
+  High: "CoinGecko, its pools and the blockchain agree on almost everything.",
+  Medium: "Some numbers don’t match between places. Look at the table before you trust other sites.",
+  Low: "Lots of numbers don’t match. Other sites may be showing wrong numbers for this token.",
+  "Not enough data": "Too few places answered to double-check this token.",
 };
 
 export function MarketHero({ report }: { report: EvidenceReport }) {
@@ -73,7 +73,7 @@ export function ConfidenceCard({ confidence }: { confidence: Confidence }) {
       </p>
       <p className="ck-verdict-text">
         {CONFIDENCE_TEXT[confidence.label]}{" "}
-        {confidence.compared > 0 && `${confidence.compared - confidence.mismatches} of ${confidence.compared} cross-checks agree.`}
+        {confidence.compared > 0 && `${confidence.compared - confidence.mismatches} of ${confidence.compared} numbers match.`}
       </p>
     </div>
   );
@@ -81,12 +81,12 @@ export function ConfidenceCard({ confidence }: { confidence: Confidence }) {
 
 export function MarketStats({ market, holders, asOf }: { market: MarketData; holders: number | null; asOf: string }) {
   const stats: [string, string, string][] = [
-    ["Market cap", market.marketCapUsd !== null ? money(market.marketCapUsd) : "Not confirmed", market.marketCapUsd !== null ? "Verified circulating supply × price" : `FDV ${money(market.fdvUsd)}`],
-    ["Liquidity", money(market.liquidityUsd), `Across ${market.pools.length} ${market.pools.length === 1 ? "pool" : "pools"} shown below`],
-    ["24h volume", money(market.volume24h), market.liquidityUsd ? `${(market.volume24h ?? 0) > 0 ? ((market.volume24h ?? 0) / market.liquidityUsd).toFixed(1) : "0"}× liquidity` : "—"],
-    ["24h trades", market.trades24h === null ? "—" : market.trades24h.toLocaleString("en-US"), market.traders24h === null ? "—" : `Up to ${market.traders24h.toLocaleString("en-US")} traders`],
-    ["Holders", holders === null ? "—" : holders.toLocaleString("en-US"), "Fresh on-chain count when available"],
-    ["First pool", market.launchedAt ? formatDate(market.launchedAt) : "—", market.launchedAt ? age(market.launchedAt, asOf) : "—"],
+    ["Worth in total", market.marketCapUsd !== null ? money(market.marketCapUsd) : "Not confirmed", market.marketCapUsd !== null ? "Price × tokens out there (market cap)" : `If every token existed: ${money(market.fdvUsd)}`],
+    ["Money in its pools", money(market.liquidityUsd), `Ready for trading in ${market.pools.length} ${market.pools.length === 1 ? "pool" : "pools"} (liquidity)`],
+    ["Traded today", money(market.volume24h), market.liquidityUsd ? `${(market.volume24h ?? 0) > 0 ? ((market.volume24h ?? 0) / market.liquidityUsd).toFixed(1) : "0"}× the money in its pools` : "—"],
+    ["Trades today", market.trades24h === null ? "—" : market.trades24h.toLocaleString("en-US"), market.traders24h === null ? "—" : `By up to ${market.traders24h.toLocaleString("en-US")} wallets`],
+    ["Wallets that own it", holders === null ? "—" : holders.toLocaleString("en-US"), "Counted on the blockchain when we can"],
+    ["Started trading", market.launchedAt ? formatDate(market.launchedAt) : "—", market.launchedAt ? age(market.launchedAt, asOf) : "—"],
   ];
   return (
     <dl className="m-0 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -118,7 +118,7 @@ export function WarningsList({ warnings }: { warnings: Warning[] }) {
     return (
       <div className="su-card flex-row items-start gap-3 px-6 py-4">
         <Icon name="shield-check" className="mt-0.5 shrink-0 text-ev-strong" />
-        <p className="body m-0">No warnings. That doesn’t make the token safe: it means none of our checks fired.</p>
+        <p className="body m-0">No warnings. That doesn’t mean it’s safe, just that none of our checks found a problem.</p>
       </div>
     );
   }

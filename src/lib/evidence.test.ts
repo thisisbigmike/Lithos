@@ -103,8 +103,8 @@ describe("buildEvidenceReport", () => {
     );
     expect(report.verdict).toBe("against");
     expect(report.signals.filter((s) => s.level === "against").map((s) => s.title)).toEqual([
-      "Developer wallet active 2 days ago",
-      "Developer can still change the token's metadata",
+      "The creator’s wallet was active 2 days ago",
+      "The creator can still change its name and picture",
     ]);
   });
 
@@ -129,7 +129,7 @@ describe("buildEvidenceReport", () => {
       { at: sell.block_timestamp, delta: -1_000_000, kind: "sale" },
       { at: "2026-10-01T00:00:00Z", delta: -250, kind: "transfer-out" },
     ]);
-    expect(report.signals.find((s) => s.level === "check")?.title).toBe("Developer moved tokens to 1 other wallet");
+    expect(report.signals.find((s) => s.level === "check")?.title).toBe("The creator sent tokens to 1 other wallet");
   });
 
   it("reports each build step's final state", async () => {
@@ -155,7 +155,7 @@ describe("buildEvidenceReport", () => {
       }),
     );
     expect(report.developer?.snapshotHoldingPct).toBeNull();
-    expect(report.signals.some((s) => s.title.includes("0% of supply"))).toBe(false);
+    expect(report.signals.some((s) => s.title.includes("owns 0% of it"))).toBe(false);
   });
 
   it("lists sources that are not configured and records failures", async () => {

@@ -48,9 +48,9 @@ describe("rating and summary", () => {
   it("writes short plain sentences, ending with the main concern", () => {
     const fresh = { ...SAMPLE_REPORT, market: { ...SAMPLE_REPORT.market!, launchedAt: "2026-12-03T12:00:00.000Z" } };
     const lines = inShort(fresh);
-    expect(lines[0]).toBe("LUMA costs $0.000412, up 6.8% in the last 24 hours.");
-    expect(lines).toContain("3,412 wallets hold it.");
-    expect(lines).toContain("7 of 8 safety checks pass.");
+    expect(lines[0]).toBe("One LUMA costs $0.000412. That’s up 6.8% since yesterday.");
+    expect(lines).toContain("3,412 wallets own some.");
+    expect(lines).toContain("It passes 7 of 8 safety checks.");
     expect(lines.at(-1)).toMatch(/^Watch out: it started trading less than a day ago/);
   });
 });
