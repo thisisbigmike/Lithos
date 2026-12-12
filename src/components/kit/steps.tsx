@@ -377,7 +377,7 @@ export function StepRecord({ kit, onKit, onContinue }: { kit: Kit; onKit: (kit: 
       )}
       {dialog === "pay" && intent && account && account.address === kit.lead && (
         <PayDialog
-          kitId={kit.id}
+          confirmUrl={`/api/kits/${kit.id}/payment`}
           intent={intent}
           account={account}
           onClose={() => setDialog(null)}

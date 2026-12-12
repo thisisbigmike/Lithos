@@ -166,7 +166,7 @@ export function WatchdogPanel({ kit, title }: { kit: Pick<Kit, "id" | "mint" | "
 
       {intent && account && account.address === kit.lead && (
         <PayDialog
-          kitId={kit.id}
+          confirmUrl={`/api/kits/${kit.id}/payment`}
           intent={intent}
           account={account}
           onClose={() => setIntent(null)}

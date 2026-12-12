@@ -180,3 +180,18 @@ export const watchdogAlerts = pgTable(
   },
   (t) => [index("watchdog_alerts_kit_idx").on(t.kitId, t.createdAt)],
 );
+
+// Scan pass payments: each one lets its wallet check up to 10 tokens at once
+// until active_until (30 days, added on top of any time still left).
+export const scanPasses = pgTable(
+  "scan_passes",
+  {
+    signature: text("signature").primaryKey(),
+    wallet: text("wallet").notNull(),
+    amountRaw: numeric("amount_raw").notNull(),
+    chain: text("chain").notNull(),
+    activeUntil: timestamp("active_until", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("scan_passes_wallet_idx").on(t.wallet)],
+);

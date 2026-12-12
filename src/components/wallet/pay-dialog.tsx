@@ -39,17 +39,17 @@ type Phase = "explain" | "wallet" | "confirming" | "rejected" | "error" | "uncon
 const POLL_MS = 1500;
 const POLL_TRIES = 30;
 
-// Pays for a product in USDC: one transaction that sends the price from the lead
-// wallet to Lithos's treasury, with a memo naming the kit. The server confirms it
-// on-chain before anything unlocks.
+// Pays for a product in USDC: one transaction that sends the price from the
+// wallet to Lithos's treasury, with a memo naming the kit (or the wallet, for a
+// scan pass). The server at confirmUrl confirms it on-chain before anything unlocks.
 export function PayDialog({
-  kitId,
+  confirmUrl,
   intent,
   account,
   onClose,
   onPaid,
 }: {
-  kitId: string;
+  confirmUrl: string;
   intent: PaymentIntent;
   account: UiWalletAccount;
   onClose: () => void;
@@ -63,7 +63,7 @@ export function PayDialog({
   async function confirm(sig: string) {
     setPhase("confirming");
     for (let i = 0; i < POLL_TRIES; i++) {
-      const res = await fetch(`/api/kits/${kitId}/payment`, {
+      const res = await fetch(confirmUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ product: intent.product, signature: sig }),
@@ -132,7 +132,7 @@ export function PayDialog({
         <>
           <p className="su-dialog-body m-0">
             Your wallet will ask you to send {intent.usdc} USDC to Lithos{intent.days ? ` for ${intent.days} days of ${intent.name}` : ""}. The transaction carries a note
-            naming this kit, so the payment is matched to it on-chain.
+            naming {intent.product === "scanpass" ? "your wallet" : "this kit"}, so the payment is matched to it on-chain.
           </p>
           <pre className="ck-message">{intent.memo}</pre>
           <p className="ck-help">You also pay a network fee of less than one cent in SOL.</p>

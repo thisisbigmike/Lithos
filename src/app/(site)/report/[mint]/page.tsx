@@ -2,23 +2,26 @@ import { isAddress } from "@solana/kit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BatchNav } from "@/components/batch-nav";
 import { ALL_PENDING, BuildingView } from "@/components/building-view";
 import { EmptyState } from "@/components/empty-state";
 import { ReportLoader } from "@/components/report-loader";
 import { SAMPLE_HREF } from "@/lib/brand";
+import { readBatch } from "@/lib/scan";
 
 export const metadata = { title: "Token report" };
 
 export default function ReportPage(props: PageProps<"/report/[mint]">) {
   return (
     <Suspense fallback={<BuildingView states={ALL_PENDING} />}>
-      <ReportRoute params={props.params} />
+      <ReportRoute params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function ReportRoute({ params }: { params: PageProps<"/report/[mint]">["params"] }) {
+async function ReportRoute({ params, searchParams }: { params: PageProps<"/report/[mint]">["params"]; searchParams: PageProps<"/report/[mint]">["searchParams"] }) {
   const { mint } = await params;
+  const batch = readBatch((await searchParams).batch);
   // The old made-up sample now opens a real token's live report.
   if (mint === "sample") redirect(SAMPLE_HREF);
   if (!isAddress(mint)) {
@@ -37,5 +40,10 @@ async function ReportRoute({ params }: { params: PageProps<"/report/[mint]">["pa
       </div>
     );
   }
-  return <ReportLoader key={mint} mint={mint} />;
+  return (
+    <>
+      <BatchNav mint={mint} batch={batch} />
+      <ReportLoader key={mint} mint={mint} />
+    </>
+  );
 }
