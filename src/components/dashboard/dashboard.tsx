@@ -20,6 +20,7 @@ import { LithosMark } from "../lithos-mark";
 import { useToast } from "../toast";
 import { useSession } from "../wallet/wallet-providers";
 import { AlertsCard } from "./alerts-card";
+import { WatchdogList } from "./watchdog-tab";
 import { AppShell, Avatar, type ShellTab } from "./shell";
 
 // The signed-in home: what the wallet holds, what it watches, what followed
@@ -33,7 +34,6 @@ const TABS = [
   { id: "following", label: "Following", icon: "users" },
   { id: "buys", label: "Buys", icon: "circle-check" },
   { id: "kits", label: "Takeover kits", icon: "shield-check" },
-  { id: "alerts", label: "Alerts", icon: "bell" },
   { id: "settings", label: "Settings", icon: "sliders-horizontal" },
 ] as const satisfies readonly ShellTab[];
 type Tab = (typeof TABS)[number]["id"];
@@ -114,8 +114,12 @@ export function Dashboard() {
       {tab === "following" && <FollowingTab />}
       {tab === "buys" && <BuysCard />}
       {/* A fresh `new` value remounts the list with the check form open and focused. */}
-      {tab === "kits" && <MyKits key={params.get("new") ?? "list"} embedded startOpen={params.has("new")} />}
-      {tab === "alerts" && <AlertsCard />}
+      {tab === "kits" && (
+        <>
+          <MyKits key={params.get("new") ?? "list"} embedded startOpen={params.has("new")} />
+          {lead && <WatchdogList lead={lead} />}
+        </>
+      )}
       {tab === "settings" && <SettingsTab />}
     </AppShell>
   );
@@ -124,7 +128,7 @@ export function Dashboard() {
 function Overview({ go }: { go: (t: string) => void }) {
   return (
     <>
-      <AlertsCard compact onMore={() => go("alerts")} />
+      <AlertsCard onMore={() => go("kits")} />
       <StatCards />
       <AllocationCard />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

@@ -27,7 +27,7 @@ const STATUS: Record<ListingStatus, { label: string; tone: string; icon: IconNam
 
 // Watchdog for one kit: start it, see what each listing site shows, read its
 // alerts, and choose where alerts are sent.
-export function WatchdogPanel({ kit }: { kit: Kit }) {
+export function WatchdogPanel({ kit, title }: { kit: Pick<Kit, "id" | "mint" | "lead">; title?: string }) {
   const [view, setView] = useState<View | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,18 +74,24 @@ export function WatchdogPanel({ kit }: { kit: Kit }) {
   const active = !!w.activeUntil && new Date(w.activeUntil) > new Date();
   const price = PRODUCTS.watchdog;
 
+  // One line that says how things stand; everything else stays folded.
+  const checked = w.results.filter((r) => r.status !== "unavailable" && r.status !== "not-listed");
+  const fine = checked.filter((r) => r.status === "match").length;
+  const problems = w.results.filter((r) => r.status === "differs").map((r) => SITES[r.site].name);
+  const summary = !checked.length
+    ? null
+    : problems.length
+      ? `${problems.length} of ${checked.length} sites show a wrong link: ${problems.join(", ")}.`
+      : `${fine} of ${checked.length} sites show your links${fine < checked.length ? "; some are missing one" : ""}.`;
+  const unread = view.alerts.filter((a) => !a.readAt);
+
   return (
-    <section className="su-card gap-5 p-[clamp(20px,4vw,32px)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="heading-2 m-0 flex items-center gap-2">
-            <Icon name="shield-check" size={22} />
-            Watchdog
-          </h2>
-          <p className="body m-0 text-muted">
-            Every day we check that CoinGecko, GeckoTerminal, DEX Screener, Jupiter, Solscan and pump.fun show your official links, and look for lookalike tokens.
-          </p>
-        </div>
+    <section className="su-card gap-4 p-[clamp(20px,4vw,32px)]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="heading-2 m-0 flex items-center gap-2">
+          <Icon name="shield-check" size={22} />
+          {title ? `Watchdog · ${title}` : "Watchdog"}
+        </h2>
         {active && (
           <span className="su-chip su-chip-neutral">
             <Icon name="circle-check" size={16} className="text-ev-strong" />
@@ -95,24 +101,36 @@ export function WatchdogPanel({ kit }: { kit: Kit }) {
       </div>
 
       {!active && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className="su-btn su-btn-primary su-btn-lg"
-            disabled={busy}
-            onClick={() => call(`/api/kits/${kit.id}/watchdog`, { method: "POST", body: JSON.stringify({ action: "start" }) })}
-          >
-            <Icon name="shield-check" size={18} />
-            {busy ? "Starting…" : view.paymentsEnabled ? `Start Watchdog · $${price.usdc} for ${price.days} days` : "Start Watchdog"}
-          </button>
-          {!view.paymentsEnabled && <span className="label text-muted">Free during launch</span>}
-        </div>
+        <>
+          <p className="body m-0 text-muted">Checks every day that 6 listing sites show your official links, and warns you about lookalike tokens.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="su-btn su-btn-primary su-btn-lg"
+              disabled={busy}
+              onClick={() => call(`/api/kits/${kit.id}/watchdog`, { method: "POST", body: JSON.stringify({ action: "start" }) })}
+            >
+              <Icon name="shield-check" size={18} />
+              {busy ? "Starting…" : view.paymentsEnabled ? `Start Watchdog · $${price.usdc} for ${price.days} days` : "Start Watchdog"}
+            </button>
+            {!view.paymentsEnabled && <span className="label text-muted">Free during launch</span>}
+          </div>
+        </>
       )}
 
+      {summary && <p className={`title m-0 ${problems.length ? "text-ev-against" : ""}`}>{summary}</p>}
       {error && <p className="body m-0 text-ev-against">{error}</p>}
 
+      {unread.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {unread.slice(0, 2).map((a) => (
+            <AlertRow key={a.id} alert={a} />
+          ))}
+        </ul>
+      )}
+
       {w.results.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <Fold label="Each site and past alerts">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="caption m-0 text-muted">{w.lastCheckedAt ? `Last checked ${formatDateTime(w.lastCheckedAt)}` : "Not checked yet"}</p>
             {active && (
@@ -127,21 +145,24 @@ export function WatchdogPanel({ kit }: { kit: Kit }) {
               <SiteRow key={r.site} result={r} mint={kit.mint} />
             ))}
           </ul>
-        </div>
+          {view.alerts.length > unread.slice(0, 2).length && (
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {view.alerts
+                .filter((a) => !unread.slice(0, 2).includes(a))
+                .slice(0, 6)
+                .map((a) => (
+                  <AlertRow key={a.id} alert={a} />
+                ))}
+            </ul>
+          )}
+        </Fold>
       )}
 
-      {view.alerts.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="caption m-0 text-muted">Alerts</p>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {view.alerts.slice(0, 8).map((a) => (
-              <AlertRow key={a.id} alert={a} />
-            ))}
-          </ul>
-        </div>
+      {active && (view.emailAvailable || view.telegramLink) && (
+        <Fold label="Where alerts go">
+          <Channels kitId={kit.id} view={view} onView={setView} />
+        </Fold>
       )}
-
-      {active && <Channels kitId={kit.id} view={view} onView={setView} />}
 
       {intent && account && account.address === kit.lead && (
         <PayDialog
@@ -158,6 +179,25 @@ export function WatchdogPanel({ kit }: { kit: Kit }) {
       )}
       {intent && (!account || account.address !== kit.lead) && <p className="body m-0 text-muted">Connect the lead wallet to pay for Watchdog.</p>}
     </section>
+  );
+}
+
+// A folded section: a quiet toggle that opens the details below it.
+function Fold({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="label flex cursor-pointer items-center gap-1.5 self-start border-0 bg-transparent p-0 text-muted hover:text-ink"
+      >
+        <Icon name="chevron-down" size={16} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        {label}
+      </button>
+      {open && <div className="flex flex-col gap-3">{children}</div>}
+    </div>
   );
 }
 
@@ -226,9 +266,8 @@ function Channels({ kitId, view, onView }: { kitId: string; view: View; onView: 
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-4">
-      <p className="caption m-0 text-muted">Where alerts go</p>
-      <p className="body m-0 text-muted">Every alert shows here and on your dashboard.</p>
+    <div className="flex flex-col gap-3">
+      <p className="body m-0 text-muted">Every alert also shows here and on your dashboard.</p>
       {view.emailAvailable && (
         <form
           className="flex flex-wrap items-center gap-2"
